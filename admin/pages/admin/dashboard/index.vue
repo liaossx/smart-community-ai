@@ -96,23 +96,26 @@ export default {
     return {
       userInfo: {},
       stats: [
-        { label: '小区总数', value: '-', icon: '▦', bg: 'linear-gradient(135deg, #5e78a2 0%, #7991b2 100%)' },
-        { label: '住户总数', value: '-', icon: '☺', bg: 'linear-gradient(135deg, #7da4b8 0%, #92bac8 100%)' },
-        { label: '待办事项', value: '-', icon: '≣', bg: 'linear-gradient(135deg, #6a7fa3 0%, #88a0c0 100%)' },
-        { label: '今日报修', value: '-', icon: '⌘', bg: 'linear-gradient(135deg, #7ab38a 0%, #9cc3a4 100%)' }
+        { label: '小区总数', value: '-', icon: '🏘️', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+        { label: '住户总数', value: '-', icon: '👥', bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
+        { label: '待办事项', value: '-', icon: '📋', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
+        { label: '今日报修', value: '-', icon: '🔧', bg: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
       ],
       menus: [
-        { name: '仪表盘', icon: '◫', color: 'linear-gradient(135deg, #617ca4 0%, #7f97b6 100%)', path: '/admin/pages/admin/dashboard/index' },
-        { name: '报修管理', icon: '⌂', color: 'linear-gradient(135deg, #6f86a8 0%, #8fa1bf 100%)', path: '/admin/pages/admin/repair-manage', badgeKey: 'repair' },
-        { name: '工单管理', icon: '▣', color: 'linear-gradient(135deg, #607099 0%, #7c8db0 100%)', path: '/admin/pages/admin/work-order-manage', badgeKey: 'workorder' },
-        { name: '公告管理', icon: '✉', color: 'linear-gradient(135deg, #8ea0b7 0%, #a7b6c9 100%)', path: '/admin/pages/admin/notice-manage' },
-        { name: '费用管理', icon: '¥', color: 'linear-gradient(135deg, #c0a57b 0%, #d6b98f 100%)', path: '/admin/pages/admin/fee-manage' },
-        { name: '投诉处理', icon: '☏', color: 'linear-gradient(135deg, #a98578 0%, #c29e90 100%)', path: '/admin/pages/admin/complaint-manage', badgeKey: 'complaint' },
-        { name: '访客审核', icon: '◉', color: 'linear-gradient(135deg, #7fa494 0%, #95b7a9 100%)', path: '/admin/pages/admin/visitor-manage', badgeKey: 'visitor' },
-        { name: '社区活动', icon: '✦', color: 'linear-gradient(135deg, #8c96b5 0%, #adb4cb 100%)', path: '/admin/pages/admin/activity-manage' },
-        { name: '停车管理', icon: '▤', color: 'linear-gradient(135deg, #7ea0ae 0%, #97b7c4 100%)', path: '/admin/pages/admin/parking-manage' },
-        { name: '用户管理', icon: '☺', color: 'linear-gradient(135deg, #86a18e 0%, #a1b9aa 100%)', path: '/admin/pages/admin/user-manage' },
-        { name: '系统配置', icon: '⚙', color: 'linear-gradient(135deg, #8d95a6 0%, #a5adbd 100%)', path: '/admin/pages/admin/system-config' }
+        { name: '仪表盘', icon: '📊', color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', path: '/admin/pages/admin/dashboard/index' },
+        { name: '报修管理', icon: '🔧', color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', path: '/admin/pages/admin/repair-manage', badgeKey: 'repair' },
+        { name: '工单管理', icon: '📝', color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', path: '/admin/pages/admin/work-order-manage', badgeKey: 'workorder' },
+        { name: '客服测试台', icon: 'AI', color: 'linear-gradient(135deg, #2563eb 0%, #36c2ff 100%)', path: '/admin/pages/admin/ai-customer-service' },
+        { name: 'AI 周报', icon: '◎', color: 'linear-gradient(135deg, #16a34a 0%, #a3e635 100%)', path: '/admin/pages/admin/ai-operations' },
+        { name: 'AI 知识库', icon: '◇', color: 'linear-gradient(135deg, #0f766e 0%, #5eead4 100%)', path: '/admin/pages/admin/ai-knowledge' },
+        { name: '公告管理', icon: '📢', color: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', path: '/admin/pages/admin/notice-manage' },
+        { name: '费用管理', icon: '💰', color: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)', path: '/admin/pages/admin/fee-manage' },
+        { name: '投诉处理', icon: '📮', color: 'linear-gradient(135deg, #30cfd0 0%, #330867 100%)', path: '/admin/pages/admin/complaint-manage', badgeKey: 'complaint' },
+        { name: '访客审核', icon: '👤', color: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)', path: '/admin/pages/admin/visitor-manage', badgeKey: 'visitor' },
+        { name: '社区活动', icon: '🎉', color: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)', path: '/admin/pages/admin/activity-manage' },
+        { name: '停车管理', icon: '🚗', color: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)', path: '/admin/pages/admin/parking-manage' },
+        { name: '用户管理', icon: '👥', color: 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)', path: '/admin/pages/admin/user-manage' },
+        { name: '系统配置', icon: '⚙️', color: 'linear-gradient(135deg, #d299c2 0%, #fef9d7 100%)', path: '/admin/pages/admin/system-config' }
       ],
       menuBadges: {},
       repairTrend: [],
@@ -377,9 +380,18 @@ export default {
           type: 'line',
           smooth: true,
           symbolSize: 8,
-          itemStyle: { color: '#6c88b2' },
-          lineStyle: { color: '#6c88b2', width: 3 },
-          areaStyle: { color: 'rgba(108, 136, 178, 0.16)' }
+          itemStyle: { color: '#667eea' },
+          lineStyle: { color: '#667eea', width: 3 },
+          areaStyle: {
+            color: {
+              type: 'linear',
+              x: 0, y: 0, x2: 0, y2: 1,
+              colorStops: [
+                { offset: 0, color: 'rgba(102, 126, 234, 0.3)' },
+                { offset: 1, color: 'rgba(102, 126, 234, 0.05)' }
+              ]
+            }
+          }
         }]
       })
     },
@@ -391,7 +403,7 @@ export default {
       if (!data || data.length === 0) return
       this.complaintChart.setOption({
         ...this.baseOption(),
-        color: ['#6a83aa', '#8fa4bd', '#98b1a0', '#b3a088', '#b28f8d'],
+        color: ['#667eea', '#f093fb', '#4facfe', '#43e97b', '#fa709a'],
         tooltip: { trigger: 'item' },
         legend: {
           bottom: '2%',
@@ -419,7 +431,7 @@ export default {
       if (!data || data.length === 0) return
       this.workOrderChart.setOption({
         ...this.baseOption(),
-        color: ['#6983a7', '#879bbb', '#9bb7a3', '#b09ca0'],
+        color: ['#667eea', '#f093fb', '#4facfe', '#43e97b'],
         tooltip: { trigger: 'item' },
         legend: {
           bottom: '2%',
@@ -462,8 +474,8 @@ export default {
           axisLabel: { color: '#8a97a4' }
         }],
         series: [
-          { name: '报修总数', type: 'bar', barWidth: '24%', data: [data.repair], itemStyle: { color: '#6c88b2', borderRadius: [8, 8, 0, 0] } },
-          { name: '已转工单', type: 'bar', barWidth: '24%', data: [data.workorder], itemStyle: { color: '#99b39f', borderRadius: [8, 8, 0, 0] } }
+          { name: '报修总数', type: 'bar', barWidth: '24%', data: [data.repair], itemStyle: { color: '#667eea', borderRadius: [8, 8, 0, 0] } },
+          { name: '已转工单', type: 'bar', barWidth: '24%', data: [data.workorder], itemStyle: { color: '#43e97b', borderRadius: [8, 8, 0, 0] } }
         ]
       })
     }

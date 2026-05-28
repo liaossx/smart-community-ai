@@ -1,5 +1,9 @@
 <template>
-  <view class="page">
+  <view class="owner-portal">
+    <owner-sidebar current-page="/owner/pages/parking/index" />
+
+    <view class="main-area">
+      <view class="page">
 
     <!-- 顶部余额卡片 -->
     <view class="balance-card">
@@ -134,13 +138,17 @@
         </view>
       </view>
     </view>
+      </view>
+    </view>
   </view>
 </template>
 
 <script>
 import request from '@/utils/request'
+import ownerSidebar from '@/components/owner-sidebar/owner-sidebar'
 
 export default {
+  components: { ownerSidebar },
   data() {
     return {
       summary: {
@@ -404,55 +412,227 @@ export default {
 </script>
 
 <style scoped>
-.page {
-  min-height: 100vh;
-  padding: 32rpx 28rpx 120rpx;
-  background: #f5f6fa;
+.owner-portal {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background: #f5f7fa;
+  overflow: hidden;
 }
 
-/* 顶部余额卡片 */
-.car-status.status-warn { color: #ff9f43; font-weight: 600; }
+.main-area {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.page {
+  min-height: 100vh;
+  padding: 32px 28px 120px;
+  background: #f5f7fa;
+}
+
 .balance-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 32rpx;
-  border-radius: 24rpx;
-  background: linear-gradient(135deg, #5ba8ff, #386bff);
+  padding: 24px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #fff;
-  margin-bottom: 32rpx;
+  margin-bottom: 32px;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
 }
-.balance-title { font-size: 30rpx; font-weight: 600; }
-.balance-amount { font-size: 28rpx; margin-top: 8rpx; }
-.highlight { color: #ffbf00; font-weight: 600; }
+
+.balance-title {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.9;
+  letter-spacing: 0.2px;
+}
+
+.balance-amount {
+  font-size: 16px;
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.highlight {
+  color: #fef08a;
+  font-weight: 700;
+  font-size: 20px;
+}
 
 .btn.primary.small-btn {
-  background-color: #fff;
-  color: #386bff;
-  padding: 8rpx 24rpx;
-  border-radius: 16rpx;
-  font-size: 24rpx;
+  background-color: #ffffff;
+  color: #667eea;
+  padding: 8px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* 我的车辆 */
-.section { background: #fff; border-radius: 24rpx; padding: 28rpx; margin-bottom: 24rpx; }
-.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
-.section-title { font-size: 28rpx; font-weight: 600; color: #1f2430; }
-.section-link { font-size: 26rpx; color: #2d81ff; }
+.btn.primary.small-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
 
-.car-card { background: #f6f8ff; border-radius: 20rpx; padding: 24rpx; margin-bottom: 20rpx; }
-.car-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
-.plate { font-size: 28rpx; font-weight: 600; }
-.car-status.status-on { color: #00c851; font-weight: 600; }
-.car-status.status-off { color: #ff4444; font-weight: 600; }
-.car-card-body .row { display: flex; justify-content: space-between; margin-bottom: 12rpx; }
-.label { color: #7a7e8a; font-size: 24rpx; }
-.value { font-size: 26rpx; color: #1f2430; }
-.car-card-footer { display: flex; gap: 24rpx; margin-top: 20rpx; padding-top: 20rpx; border-top: 1rpx dashed #e0e0e0; justify-content: flex-end; }
-.btn.ghost { background: #fff; border: 1rpx solid #386bff; color: #386bff; border-radius: 16rpx; padding: 10rpx 24rpx; font-size: 24rpx; margin: 0; }
-.btn.primary { background-color: #386bff; color: #fff; padding: 12rpx 32rpx; border-radius: 16rpx; }
+.section {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
+}
 
-/* 弹窗样式 */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: 0.3px;
+}
+
+.section-link {
+  font-size: 13px;
+  color: #667eea;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.section-link:hover {
+  color: #764ba2;
+}
+
+.car-card {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.car-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+}
+
+.car-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.plate {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: 0.3px;
+}
+
+.car-status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.2px;
+}
+
+.car-status.status-on {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.car-status.status-off {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.car-status.status-warn {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.car-card-body .row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.label {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.value {
+  color: #1f2937;
+  font-weight: 600;
+}
+
+.car-card-footer {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+  justify-content: flex-end;
+}
+
+.btn.ghost {
+  background: #ffffff;
+  border: 1.5px solid #667eea;
+  color: #667eea;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn.ghost:hover {
+  background: #f0f4ff;
+  transform: translateY(-2px);
+}
+
+.btn.primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+}
+
+.btn.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
 .custom-popup {
   position: fixed;
   top: 0;
@@ -461,14 +641,16 @@ export default {
   bottom: 0;
   z-index: 999;
 }
+
 .popup-mask {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0,0,0,0.5);
+  background: rgba(0, 0, 0, 0.5);
 }
+
 .popup-body {
   position: absolute;
   bottom: 0;
@@ -476,28 +658,181 @@ export default {
   width: 100%;
   animation: slideUp 0.3s ease-out;
 }
+
 @keyframes slideUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
-.renew-panel { background: #fff; border-radius: 24rpx 24rpx 0 0; padding: 32rpx; min-height: 600rpx; }
-.panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40rpx; }
-.panel-title { font-size: 32rpx; font-weight: 600; color: #333; }
-.close-icon { font-size: 40rpx; color: #999; padding: 10rpx; }
-.info-item { display: flex; justify-content: space-between; margin-bottom: 30rpx; font-size: 28rpx; }
-.option-title { font-size: 28rpx; font-weight: 600; margin-bottom: 20rpx; color: #333; }
-.duration-options { display: flex; gap: 20rpx; margin-bottom: 40rpx; }
-.option-item { flex: 1; border: 2rpx solid #eee; border-radius: 16rpx; padding: 20rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.2s; }
-.option-item.active { border-color: #386bff; background: #f0f5ff; }
-.opt-name { font-size: 26rpx; color: #666; margin-bottom: 8rpx; }
-.option-item.active .opt-name { color: #386bff; }
-.opt-price { font-size: 30rpx; font-weight: 600; color: #333; }
-.option-item.active .opt-price { color: #386bff; }
-.pay-method { margin-top: 40rpx; }
-.method-title { font-size: 28rpx; font-weight: 600; margin-bottom: 20rpx; }
-.radio-label { display: flex; align-items: center; font-size: 28rpx; color: #333; }
-.panel-footer { margin-top: 60rpx; display: flex; justify-content: space-between; align-items: center; padding-top: 20rpx; border-top: 1rpx solid #f5f5f5; }
-.total-price { font-size: 28rpx; color: #666; }
-.price-num { font-size: 36rpx; font-weight: 600; color: #ff4444; margin-left: 10rpx; }
-.pay-btn { background: #386bff; color: #fff; border-radius: 40rpx; padding: 0 60rpx; height: 80rpx; line-height: 80rpx; font-size: 28rpx; margin: 0; }
+
+.renew-panel {
+  background: #ffffff;
+  border-radius: 16px 16px 0 0;
+  padding: 24px;
+  min-height: 600px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.panel-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: 0.3px;
+}
+
+.close-icon {
+  font-size: 28px;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.close-icon:hover {
+  color: #6b7280;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  font-size: 14px;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.option-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #1f2937;
+  letter-spacing: 0.3px;
+}
+
+.duration-options {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.option-item {
+  flex: 1;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s ease;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.option-item:hover {
+  border-color: #cbd5e1;
+}
+
+.option-item.active {
+  border-color: #667eea;
+  background: #f0f4ff;
+}
+
+.opt-name {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.option-item.active .opt-name {
+  color: #667eea;
+  font-weight: 600;
+}
+
+.opt-price {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.option-item.active .opt-price {
+  color: #667eea;
+}
+
+.pay-method {
+  margin-top: 24px;
+  padding: 16px;
+  background: #f8fafc;
+  border-radius: 10px;
+}
+
+.method-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #1f2937;
+}
+
+.radio-label {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: #1f2937;
+  font-weight: 500;
+}
+
+.panel-footer {
+  margin-top: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.total-price {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.price-num {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ef4444;
+  margin-left: 8px;
+}
+
+.pay-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  border-radius: 8px;
+  padding: 10px 24px;
+  height: auto;
+  line-height: 1.5;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+}
+
+.pay-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
 </style>

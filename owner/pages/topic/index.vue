@@ -1,10 +1,14 @@
 <template>
-  <view class="page">
-    <!-- 顶部标题和发帖按钮 -->
-    <view class="section-header">
-      <text class="section-title">热门话题</text>
-      <text class="section-link" @tap="openPostModal">发帖</text>
-    </view>
+  <view class="owner-portal">
+    <owner-sidebar current-page="/owner/pages/topic/index" />
+
+    <view class="main-area">
+      <view class="page">
+        <!-- 顶部标题和发帖按钮 -->
+        <view class="section-header">
+          <text class="section-title">热门话题</text>
+          <text class="section-link" @tap="openPostModal">发帖</text>
+        </view>
 
     <!-- 话题列表 -->
     <view v-for="topic in topics" :key="topic.id" class="topic-card">
@@ -75,14 +79,18 @@
           <button class="btn primary" @tap="postTopic">发布</button>
         </view>
       </view>
+      </view>
     </view>
+  </view>
   </view>
 </template>
 
 <script>
 import request from '@/utils/request.js'
+import ownerSidebar from '@/components/owner-sidebar/owner-sidebar'
 
 export default {
+  components: { ownerSidebar },
   data() {
     return {
       topics: [],
@@ -231,6 +239,20 @@ export default {
 </script>
 
 <style scoped>
+.owner-portal {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background: #f5f6fa;
+  overflow: hidden;
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
 .mask {
   position: fixed;
   left: 0;

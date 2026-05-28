@@ -1,44 +1,81 @@
 <template>
-  <view class="container">
-    <!-- 待缴账单 -->
-    <view class="section">
-      <view class="section-title">待缴费用</view>
-      <view v-if="unpaidBills.length === 0" class="empty-tip">暂无待缴费用</view>
-      <view class="bill-list">
-        <view class="bill-item" v-for="item in unpaidBills" :key="item.id">
-          <view class="bill-header">
-            <text class="bill-name">{{ item.feeType || item.feeName || item.fee_name || item.title || '物业费' }}</text>
-            <text class="bill-amount">¥{{ item.feeAmount || item.amount || item.payAmount || item.totalAmount || 0 }}</text>
-          </view>
-          <view class="bill-info">
-            <!-- 修复：不再重复显示费用名称，因为表头已经显示了 -->
-            <text>计费周期：{{ item.feeCycle || item.fee_cycle || item.period }}</text>
-            <text>截止日期：{{ item.dueDate || item.due_date || item.deadline }}</text>
-          </view>
-          <!-- 调试信息：正式发布请删除 -->
-          <!-- <view style="font-size: 10px; color: #999;">ID: {{item.id}}</view> -->
-          <button class="pay-btn" @click="handlePay(item)">立即缴费</button>
+  <view class="owner-portal">
+    <!-- 左侧导航栏 -->
+    <owner-sidebar current-page="/owner/pages/communityService/pay-fee" />
+
+<!-- 右侧主内容区 -->
+    <view class="main-area">
+      <!-- 顶部栏 -->
+      <view class="top-bar">
+        <view class="breadcrumb">
+          <text class="breadcrumb-item">首页</text>
+          <text class="breadcrumb-separator">/</text>
+          <text class="breadcrumb-item active">费用缴纳</text>
         </view>
       </view>
-    </view>
 
-    <!-- 历史账单 -->
-    <view class="section history">
-      <view class="section-title">历史账单</view>
-      <view class="bill-list">
-        <view class="bill-item history-item" v-for="item in historyBills" :key="item.id">
-          <view class="bill-header">
-            <text class="bill-name">{{ item.feeType || item.feeName || item.fee_name || item.title || '物业费' }}</text>
-            <text class="bill-amount">¥{{ item.payAmount || item.amount || item.pay_amount || 0 }}</text>
+      <!-- 内容区域 -->
+      <view class="content-area">
+        <!-- 待缴费用 -->
+        <view class="section">
+          <view class="section-header">
+            <text class="section-icon">💳</text>
+            <text class="section-title">待缴费用</text>
           </view>
-          <view class="bill-info">
-          
-            <text>缴费时间：{{ item.payTime || item.pay_time }}</text>
-            <text>支付方式：{{ item.payType || item.pay_type || item.payMethod }}</text>
-            <text>计费周期：{{ item.feeCycle || item.fee_cycle || item.period }}</text>
+
+          <view v-if="unpaidBills.length === 0" class="empty-state">
+            <text class="empty-icon">✓</text>
+            <text class="empty-text">暂无待缴费用</text>
           </view>
-          <view class="status-bar">
-            <text class="status-tag">已缴费</text>
+
+          <view v-else class="bill-list">
+            <view class="bill-card" v-for="item in unpaidBills" :key="item.id">
+              <view class="bill-header">
+                <view class="bill-info">
+                  <text class="bill-name">{{ item.feeType || item.feeName || item.fee_name || item.title || '物业费' }}</text>
+                  <text class="bill-cycle">{{ item.feeCycle || item.fee_cycle || item.period }}</text>
+                </view>
+                <text class="bill-amount">¥{{ item.feeAmount || item.amount || item.payAmount || item.totalAmount || 0 }}</text>
+              </view>
+              <view class="bill-footer">
+                <text class="due-date">截止日期：{{ item.dueDate || item.due_date || item.deadline }}</text>
+                <button class="pay-btn" @click="handlePay(item)">立即缴费</button>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 历史账单 -->
+        <view class="section">
+          <view class="section-header">
+            <text class="section-icon">📋</text>
+            <text class="section-title">历史账单</text>
+          </view>
+
+          <view v-if="historyBills.length === 0" class="empty-state">
+            <text class="empty-icon">📭</text>
+            <text class="empty-text">暂无历史账单</text>
+          </view>
+
+          <view v-else class="bill-list">
+            <view class="bill-card history-card" v-for="item in historyBills" :key="item.id">
+              <view class="bill-header">
+                <view class="bill-info">
+                  <text class="bill-name">{{ item.feeType || item.feeName || item.fee_name || item.title || '物业费' }}</text>
+                  <text class="bill-cycle">{{ item.feeCycle || item.fee_cycle || item.period }}</text>
+                </view>
+                <text class="bill-amount">¥{{ item.payAmount || item.amount || item.pay_amount || 0 }}</text>
+              </view>
+              <view class="bill-footer">
+                <view class="bill-details">
+                  <text class="detail-item">缴费时间：{{ item.payTime || item.pay_time }}</text>
+                  <text class="detail-item">支付方式：{{ item.payType || item.pay_type || item.payMethod }}</text>
+                </view>
+                <view class="status-badge">
+                  <text class="status-text">已缴费</text>
+                </view>
+              </view>
+            </view>
           </view>
         </view>
       </view>
@@ -48,22 +85,53 @@
 
 <script>
 import request from '@/utils/request'
+import ownerSidebar from '@/components/owner-sidebar/owner-sidebar'
 
 export default {
+  components: { ownerSidebar },
   data() {
     return {
+      userInfo: null,
       unpaidBills: [],
       historyBills: []
     }
   },
-  onLoad() {
+
+  onShow() {
+    this.loadUser()
     this.loadData()
   },
+
   methods: {
+    loadUser() {
+      const u = uni.getStorageSync("userInfo")
+      if (u && u.userId && !u.id) {
+        u.id = u.userId
+      }
+      this.userInfo = u
+    },
+
+    jump(url) {
+      if (!url) return
+      const tabbarPages = [
+        'owner/pages/index/index',
+        'owner/pages/parking/index',
+        'owner/pages/topic/index',
+        'owner/pages/mine/index'
+      ]
+      const isTabbar = tabbarPages.some(page => url.includes(page))
+      if (isTabbar) {
+        uni.switchTab({ url })
+      } else {
+        uni.navigateTo({ url })
+      }
+    },
+
     loadData() {
       this.fetchUnpaidBills()
       this.fetchHistoryBills()
     },
+
     async fetchUnpaidBills() {
       try {
         const userInfo = uni.getStorageSync('userInfo')
@@ -75,30 +143,29 @@ export default {
           method: 'GET',
           params: { userId }
         })
-        console.log('【DEBUG】待缴账单数据:', JSON.stringify(res)) // 打印日志以便排查
         this.unpaidBills = res || []
       } catch (e) {
         console.error('获取待缴账单失败', e)
       }
     },
+
     async fetchHistoryBills() {
       try {
         const userInfo = uni.getStorageSync('userInfo')
         const userId = userInfo?.id || userInfo?.userId
         if (!userId) return
 
-        // 不传递 startTime 和 endTime，后端会查所有
         const res = await request({
           url: '/api/fee/history',
           method: 'GET',
           params: { userId }
         })
-        // 兼容处理：后端可能返回分页对象或直接返回列表
         this.historyBills = Array.isArray(res) ? res : (res.records || [])
       } catch (e) {
         console.error('获取历史账单失败', e)
       }
     },
+
     handlePay(item) {
       uni.showActionSheet({
         itemList: ['微信支付', '支付宝支付'],
@@ -113,16 +180,13 @@ export default {
               return uni.showToast({ title: '用户未登录', icon: 'none' })
             }
 
-            // 手动拼接 userId 到 URL 上，确保后端能收到 @RequestParam 参数
             await request(`/api/fee/pay?userId=${userId}`, {
-              feeId: item.feeId, // 【修复点1】后端返回的是 feeId，不是 id
-              payType: payMethod 
+              feeId: item.feeId,
+              payType: payMethod
             }, 'PUT')
-            
+
             uni.hideLoading()
             uni.showToast({ title: '支付成功', icon: 'success' })
-            // 刷新数据，重新获取待缴和历史账单
-            // 注意：因为后端可能存在主从延迟或事务提交延迟，稍微延迟一点再刷新
             setTimeout(() => {
               this.loadData()
             }, 500)
@@ -132,88 +196,453 @@ export default {
           }
         }
       })
+    },
+
+    logout() {
+      uni.showModal({
+        title: '确认退出',
+        content: '确定要退出登录吗？',
+        success: (res) => {
+          if (res.confirm) {
+            uni.removeStorageSync("userInfo")
+            uni.removeStorageSync("token")
+            uni.redirectTo({ url: "/owner/pages/login/login" })
+          }
+        }
+      })
     }
   }
 }
 </script>
 
 <style scoped>
-.container {
-  padding: 30rpx;
-  background-color: #f5f7fa;
-  min-height: 100vh;
+.owner-portal {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background: #f5f7fa;
+  overflow: hidden;
 }
+
+.sidebar {
+  width: 280px;
+  height: 100vh;
+  background: linear-gradient(180deg, #1e3a8a 0%, #1e40af 100%);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+}
+
+.sidebar-header {
+  padding: 32px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo-icon {
+  font-size: 48px;
+}
+
+.logo-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.logo-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.logo-subtitle {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 4px;
+}
+
+.user-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.user-avatar-large {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+}
+
+.avatar-text {
+  font-size: 32px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.user-name-large {
+  font-size: 18px;
+  color: #ffffff;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.user-role-tag {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.15);
+  padding: 4px 16px;
+  border-radius: 12px;
+}
+
+.nav-menu {
+  flex: 1;
+  padding: 16px 12px;
+  overflow-y: auto;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.nav-item.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.nav-icon {
+  font-size: 20px;
+  margin-right: 12px;
+}
+
+.nav-text {
+  flex: 1;
+  font-size: 15px;
+}
+
+.sidebar-footer {
+  padding: 16px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.logout-btn {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.logout-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.logout-icon {
+  font-size: 20px;
+  margin-right: 12px;
+}
+
+.logout-text {
+  font-size: 15px;
+}
+
+.main-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.top-bar {
+  height: 72px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.breadcrumb-item {
+  font-size: 14px;
+  color: #9ca3af;
+}
+
+.breadcrumb-item.active {
+  color: #374151;
+  font-weight: 500;
+}
+
+.breadcrumb-separator {
+  font-size: 14px;
+  color: #d1d5db;
+}
+
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 32px;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-title {
+  font-size: 32px;
+  color: #1f2937;
+  font-weight: 700;
+  margin-bottom: 8px;
+  letter-spacing: 0.3px;
+}
+
+.page-subtitle {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+}
+
+.activity-count {
+  font-size: 13px;
+  color: #6b7280;
+  background: #f1f5f9;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
 .section {
-  margin-bottom: 40rpx;
+  margin-bottom: 40px;
 }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.section-icon {
+  font-size: 28px;
+  margin-right: 12px;
+}
+
 .section-title {
-  font-size: 32rpx;
-  font-weight: bold;
-  margin-bottom: 20rpx;
-  padding-left: 10rpx;
-  border-left: 8rpx solid #2D81FF;
+  font-size: 24px;
+  color: #1f2937;
+  font-weight: 700;
+  letter-spacing: 0.3px;
 }
-.bill-item {
-  background: white;
-  border-radius: 15rpx;
-  padding: 30rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.05);
+
+.bill-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
+
+.bill-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
+}
+
+.bill-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+}
+
 .bill-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20rpx;
-  padding-bottom: 20rpx;
-  border-bottom: 1rpx solid #f0f0f0;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f1f5f9;
 }
-.bill-name {
-  font-size: 30rpx;
-  font-weight: bold;
-  color: #333;
-}
-.bill-amount {
-  font-size: 32rpx;
-  color: #ff4757;
-  font-weight: bold;
-}
+
 .bill-info {
-  font-size: 26rpx;
-  color: #666;
-  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
-.bill-info text {
+
+.bill-name {
+  font-size: 16px;
+  color: #1f2937;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.bill-cycle {
+  font-size: 12px;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.bill-amount {
+  font-size: 22px;
+  color: #ef4444;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.bill-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.due-date {
+  font-size: 13px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.bill-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detail-item {
+  font-size: 12px;
+  color: #6b7280;
   display: block;
+  font-weight: 500;
 }
+
 .pay-btn {
-  margin-top: 20rpx;
-  background: #2D81FF;
-  color: white;
-  font-size: 28rpx;
-  border-radius: 40rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+  letter-spacing: 0.3px;
 }
-.history-item {
-  position: relative;
+
+.pay-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.pay-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(102, 126, 234, 0.2);
+}
+
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-text {
+  font-size: 12px;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.history-card {
+  opacity: 0.9;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 32px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+}
+
+.empty-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
   opacity: 0.8;
 }
-.status-bar {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 20rpx;
-  padding-top: 20rpx;
-  border-top: 1rpx dashed #f0f0f0;
+
+.empty-text {
+  font-size: 15px;
+  color: #9ca3af;
+  font-weight: 500;
 }
-.status-tag {
-  color: #2ed573;
-  font-size: 24rpx;
-  border: 1rpx solid #2ed573;
-  padding: 2rpx 10rpx;
-  border-radius: 6rpx;
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
-.empty-tip {
-  text-align: center;
-  color: #999;
-  padding: 40rpx;
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
 }
 </style>

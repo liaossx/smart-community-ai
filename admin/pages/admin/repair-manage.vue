@@ -21,7 +21,7 @@
         </picker>
       </view>
 
-      <view class="status-summary-bar">
+      <view class="status-summary-bar" :class="{ 'no-entry-anim': silentRefreshing }">
         <view class="status-summary-card" :class="{ active: statusFilter === '' }" @click="handleStatsClick('all')">
           <text class="summary-label">全部</text>
           <text class="summary-value">{{ stats.total }}</text>
@@ -126,7 +126,7 @@
           <text class="table-col col-actions">操作</text>
         </view>
 
-        <checkbox-group v-if="repairList.length > 0" @change="handleCheckboxGroupChange">
+        <checkbox-group v-if="repairList.length > 0" @change="handleCheckboxGroupChange" :class="{ 'no-entry-anim': silentRefreshing }">
           <view
             v-for="(item, index) in repairList"
             :key="item.id"
@@ -261,6 +261,115 @@
             <text class="detail-value detail-desc">{{ currentRepair.remark }}</text>
           </view>
 
+          <view class="ai-panel">
+            <view class="ai-panel-header">
+              <view>
+                <text class="ai-panel-title">AI 分析</text>
+                <text class="ai-panel-subtitle">{{ aiAnalysis ? '快照 #' + (aiAnalysis.id || '-') : '暂无 AI 分析结果' }}</text>
+              </view>
+              <view class="ai-panel-actions">
+                <button class="ai-action-btn primary" :loading="aiAnalyzing" @click="handleAnalyzeRepair">
+                  {{ aiAnalysis ? '重新分析' : 'AI 分析' }}
+                </button>
+                <button class="ai-action-btn ghost" :loading="aiHistoryLoading" @click="handleToggleAiHistory">查看历史</button>
+              </view>
+            </view>
+
+            <view v-if="aiAnalysisLoading" class="ai-empty">
+              <text>正在加载 AI 建议...</text>
+            </view>
+
+            <view v-else-if="aiAnalysis" class="ai-content">
+              <view class="ai-metrics">
+                <view class="ai-metric">
+                  <text class="ai-metric-label">分类</text>
+                  <text class="ai-metric-value">{{ getAiCategoryText(aiAnalysis.category) }}</text>
+                </view>
+                <view class="ai-metric">
+                  <text class="ai-metric-label">优先级</text>
+                  <text class="ai-metric-value">{{ getAiPriorityText(aiAnalysis.priority) }}</text>
+                </view>
+                <view class="ai-metric">
+                  <text class="ai-metric-label">紧急程度</text>
+                  <text class="risk-pill" :class="getAiUrgencyClass(aiAnalysis.urgencyLevel)">{{ formatAiUrgencyLevel(aiAnalysis.urgencyLevel) }}</text>
+                </view>
+                <view class="ai-metric">
+                  <text class="ai-metric-label">风险等级</text>
+                  <text class="risk-pill" :class="getAiRiskClass(aiAnalysis.riskLevel)">{{ formatAiRiskLevel(aiAnalysis.riskLevel) }}</text>
+                </view>
+                <view class="ai-metric">
+                  <text class="ai-metric-label">置信度</text>
+                  <text class="ai-metric-value">{{ formatAiConfidence(aiAnalysis.confidence) }}</text>
+                </view>
+              </view>
+
+              <view class="ai-detail-line">
+                <text class="ai-detail-label">推荐维修组</text>
+                <text class="ai-detail-value">{{ aiAnalysis.recommendedTeam || '-' }}</text>
+              </view>
+              <view class="ai-detail-line">
+                <text class="ai-detail-label">提取位置</text>
+                <text class="ai-detail-value">{{ aiAnalysis.extractedLocation || '-' }}</text>
+              </view>
+              <view class="ai-detail-line">
+                <text class="ai-detail-label">响应时间</text>
+                <text class="ai-detail-value">{{ formatSuggestedResponse(aiAnalysis.suggestedResponseMinutes) }}</text>
+              </view>
+              <view class="ai-detail-line">
+                <text class="ai-detail-label">人工复核</text>
+                <text class="ai-review-text" :class="{ warning: aiAnalysis.manualReviewNeeded }">{{ aiAnalysis.manualReviewNeeded ? '需要人工复核' : '无需强制复核' }}</text>
+              </view>
+              <view v-if="parseSafetyTips(aiAnalysis.safetyTips).length" class="ai-detail-line">
+                <text class="ai-detail-label">安全提示</text>
+                <view class="ai-tip-list">
+                  <text v-for="(tip, tipIndex) in parseSafetyTips(aiAnalysis.safetyTips)" :key="tipIndex" class="ai-tip-item">{{ tip }}</text>
+                </view>
+              </view>
+              <view class="ai-detail-line">
+                <text class="ai-detail-label">命中关键词</text>
+                <view class="ai-keywords">
+                  <text v-for="keyword in splitKeywords(aiAnalysis.matchedKeywords)" :key="keyword" class="ai-keyword">{{ keyword }}</text>
+                  <text v-if="!splitKeywords(aiAnalysis.matchedKeywords).length" class="ai-detail-value">-</text>
+                </view>
+              </view>
+              <view class="ai-detail-line">
+                <text class="ai-detail-label">摘要</text>
+                <text class="ai-detail-value">{{ aiAnalysis.summary || '-' }}</text>
+              </view>
+              <view class="ai-detail-line">
+                <text class="ai-detail-label">建议处理</text>
+                <text class="ai-detail-value ai-suggestion">{{ aiAnalysis.suggestedAction || '-' }}</text>
+              </view>
+              <view class="ai-meta">
+                <text>{{ aiAnalysis.provider || '-' }} / {{ aiAnalysis.providerVersion || '-' }}</text>
+                <text>{{ formatTime(aiAnalysis.createTime) }}</text>
+              </view>
+              <text class="ai-disclaimer">AI 建议，仅供物业人员辅助决策，最终处理结果以人工确认为准。{{ getAiConfidenceHint(aiAnalysis) }}</text>
+            </view>
+
+            <view v-else class="ai-empty">
+              <text>暂无 AI 分析结果，可点击“AI 分析”生成建议。</text>
+            </view>
+
+            <view v-if="showAiHistory" class="ai-history">
+              <view v-if="aiHistoryLoading" class="ai-empty">
+                <text>正在加载历史记录...</text>
+              </view>
+              <view v-else-if="aiHistory.length">
+                <view v-for="item in aiHistory" :key="item.id" class="ai-history-item">
+                  <view class="ai-history-head">
+                    <text class="ai-history-title">#{{ item.id }} {{ item.category || '-' }}</text>
+                    <text class="ai-history-time">{{ formatTime(item.createTime) }}</text>
+                  </view>
+                  <text class="ai-history-summary">{{ item.summary || item.suggestedAction || '-' }}</text>
+                </view>
+              </view>
+              <view v-else class="ai-empty">
+                <text>暂无历史分析记录</text>
+              </view>
+            </view>
+          </view>
+
           <view class="detail-actions">
             <button v-if="currentRepair.status === 'pending'" class="detail-btn primary" @click="handleAcceptFromDetail">受理并生成工单</button>
             <button v-else-if="currentRepair.status === 'processing'" class="detail-btn primary" @click="goToWorkOrderManage('PENDING', currentRepair.id)">去工单指派</button>
@@ -274,8 +383,14 @@
 
 <script>
 import request from '@/utils/request'
+import { getAiErrorMessage } from '@/utils/request'
 import adminSidebar from '@/admin/components/admin-sidebar/admin-sidebar'
 import { getConfigByKey } from '@/api/system/config'
+import {
+  analyzeRepairByAi,
+  getLatestRepairAiAnalysis,
+  getRepairAiAnalysisHistory
+} from '@/api/ai'
 
 export default {
   components: {
@@ -301,10 +416,17 @@ export default {
       selectedIds: [],
       selectAll: false,
       exporting: false,
-      autoRefresh: true,
+      autoRefresh: false,
       autoRefreshInterval: 30,
       timerId: null,
+      silentRefreshing: false,
       repairTimeout: 24,
+      aiAnalysis: null,
+      aiAnalysisLoading: false,
+      aiAnalyzing: false,
+      aiHistory: [],
+      aiHistoryLoading: false,
+      showAiHistory: false,
       stats: {
         total: 0,
         pending: 0,
@@ -333,11 +455,10 @@ export default {
     this.checkAdminRole()
     this.initMonthOptions()
     this.loadRepairConfig()
-    this.loadRepairs()
+    this.refreshRepairs()
   },
   onShow() {
-    this.loadRepairs()
-    this.startAutoRefresh()
+    this.refreshRepairs(true)
   },
   onHide() {
     this.stopAutoRefresh()
@@ -389,7 +510,7 @@ export default {
       this.monthIndex = nextIndex
       this.monthValue = nextOption.value
       this.currentPage = 1
-      this.loadRepairs()
+      this.refreshRepairs()
     },
     handleStatsClick(status) {
       this.statusFilter = status === 'all' ? '' : status
@@ -398,14 +519,14 @@ export default {
     },
     handleSearch() {
       this.currentPage = 1
-      this.loadRepairs()
+      this.refreshRepairs()
     },
     handleResetFilters() {
       this.searchQuery = ''
       this.statusFilter = ''
       this.faultTypeFilter = ''
       this.currentPage = 1
-      this.loadRepairs()
+      this.refreshRepairs()
     },
     handleStatusChange(e) {
       const index = Number(e?.detail?.value || 0)
@@ -417,7 +538,7 @@ export default {
       const index = Number(e?.detail?.value || 0)
       this.faultTypeFilter = this.faultTypeOptions[index]?.value || ''
       this.currentPage = 1
-      this.loadRepairs()
+      this.refreshRepairs()
     },
     handlePrevPage() {
       if (this.currentPage <= 1) return
@@ -462,8 +583,13 @@ export default {
         console.error('获取报修超时配置失败:', error)
       }
     },
-    async loadRepairs() {
-      this.loading = true
+    async refreshRepairs(silent = false) {
+      await this.loadRepairs(silent)
+      this.loadStats()
+    },
+    async loadRepairs(silent = false) {
+      if (!silent) this.loading = true
+      this.silentRefreshing = silent
       try {
         const params = {
           pageNum: this.currentPage,
@@ -485,17 +611,53 @@ export default {
         this.total = Number(data.data?.total || data.total || this.repairList.length || 0)
         this.selectAll = false
         this.selectedIds = []
-        this.calculateStats()
       } catch (error) {
         console.error('加载报修列表失败:', error)
         this.repairList = []
         this.total = 0
         this.selectAll = false
         this.selectedIds = []
-        this.calculateStats()
         uni.showToast({ title: '加载失败，请重试', icon: 'none' })
       } finally {
         this.loading = false
+        this.silentRefreshing = false
+      }
+    },
+    getStatsParams(status) {
+      return {
+        pageNum: 1,
+        pageSize: 1,
+        status: status || undefined,
+        faultType: this.faultTypeFilter || undefined,
+        keyword: this.searchQuery || undefined,
+        month: this.monthValue || undefined
+      }
+    },
+    extractTotal(data) {
+      const payload = data?.data || data || {}
+      return Number(payload.total || payload.data?.total || 0)
+    },
+    async loadStats() {
+      try {
+        const [totalRes, pendingRes, processingRes, completedRes, cancelledRes] = await Promise.all([
+          request('/api/repair/admin/all', { params: this.getStatsParams('') }, 'GET'),
+          request('/api/repair/admin/all', { params: this.getStatsParams('pending') }, 'GET'),
+          request('/api/repair/admin/all', { params: this.getStatsParams('processing') }, 'GET'),
+          request('/api/repair/admin/all', { params: this.getStatsParams('completed') }, 'GET'),
+          request('/api/repair/admin/all', { params: this.getStatsParams('cancelled') }, 'GET')
+        ])
+
+        this.stats = {
+          total: this.extractTotal(totalRes),
+          pending: this.extractTotal(pendingRes),
+          processing: this.extractTotal(processingRes),
+          completed: this.extractTotal(completedRes),
+          cancelled: this.extractTotal(cancelledRes),
+          today: this.calculateTodayCountFromCurrentPage()
+        }
+      } catch (error) {
+        console.error('加载报修统计失败:', error)
+        this.calculateStats()
       }
     },
     calculateStats() {
@@ -532,6 +694,22 @@ export default {
 
       this.stats = counters
     },
+    calculateTodayCountFromCurrentPage() {
+      const today = new Date()
+      const y = today.getFullYear()
+      const m = today.getMonth()
+      const d = today.getDate()
+
+      return this.repairList.filter(item => {
+        if (!item.createTime) return false
+        const createdAt = new Date(item.createTime)
+        return (
+          createdAt.getFullYear() === y &&
+          createdAt.getMonth() === m &&
+          createdAt.getDate() === d
+        )
+      }).length
+    },
     isTimeout(item) {
       if (!item || item.status !== 'pending' || !item.createTime) return false
       const createTime = new Date(item.createTime).getTime()
@@ -557,12 +735,157 @@ export default {
     openDetail(item) {
       this.currentRepair = item
       this.loadingDetail = false
+      this.aiAnalysis = null
+      this.aiHistory = []
+      this.showAiHistory = false
       this.showDetail = true
+      this.loadLatestAiAnalysis(item.id)
     },
     closeDetail() {
       this.showDetail = false
       this.currentRepair = null
       this.loadingDetail = false
+      this.aiAnalysis = null
+      this.aiAnalysisLoading = false
+      this.aiAnalyzing = false
+      this.aiHistory = []
+      this.aiHistoryLoading = false
+      this.showAiHistory = false
+    },
+    async loadLatestAiAnalysis(repairId) {
+      if (!repairId) return
+      this.aiAnalysisLoading = true
+      try {
+        const data = await getLatestRepairAiAnalysis(repairId)
+        this.aiAnalysis = data || null
+      } catch (error) {
+        this.aiAnalysis = null
+        console.warn('暂无 AI 分析结果或加载失败:', error)
+      } finally {
+        this.aiAnalysisLoading = false
+      }
+    },
+    async handleAnalyzeRepair() {
+      const repairId = this.currentRepair && this.currentRepair.id
+      if (!repairId || this.aiAnalyzing) return
+
+      this.aiAnalyzing = true
+      try {
+        const data = await analyzeRepairByAi(repairId)
+        this.aiAnalysis = data || null
+        uni.showToast({ title: 'AI 分析完成', icon: 'success' })
+        if (this.showAiHistory) {
+          this.loadAiHistory(repairId)
+        }
+      } catch (error) {
+        console.error('AI 分析失败:', error)
+        uni.showToast({ title: getAiErrorMessage(error), icon: 'none' })
+      } finally {
+        this.aiAnalyzing = false
+      }
+    },
+    handleToggleAiHistory() {
+      this.showAiHistory = !this.showAiHistory
+      if (this.showAiHistory && this.currentRepair && this.currentRepair.id) {
+        this.loadAiHistory(this.currentRepair.id)
+      }
+    },
+    async loadAiHistory(repairId) {
+      if (!repairId) return
+      this.aiHistoryLoading = true
+      try {
+        const data = await getRepairAiAnalysisHistory(repairId)
+        this.aiHistory = Array.isArray(data) ? data : []
+      } catch (error) {
+        console.error('加载 AI 分析历史失败:', error)
+        this.aiHistory = []
+      } finally {
+        this.aiHistoryLoading = false
+      }
+    },
+    getAiPriorityText(priority) {
+      const map = {
+        1: '1 普通',
+        2: '2 较急',
+        3: '3 紧急',
+        4: '4 高危特急'
+      }
+      return map[Number(priority)] || priority || '-'
+    },
+    getAiCategoryText(category) {
+      const map = {
+        WATER: 'WATER 水管',
+        ELECTRIC: 'ELECTRIC 电路',
+        FACILITY: 'FACILITY 公共设施',
+        ELEVATOR: 'ELEVATOR 电梯',
+        SECURITY: 'SECURITY 安防',
+        OTHER: 'OTHER 其他'
+      }
+      const key = String(category || '').toUpperCase()
+      return map[key] || category || '-'
+    },
+    formatAiUrgencyLevel(urgencyLevel) {
+      const value = String(urgencyLevel || '').toUpperCase()
+      return value || '-'
+    },
+    formatAiRiskLevel(riskLevel) {
+      const map = {
+        LOW: 'LOW',
+        MEDIUM: 'MEDIUM',
+        HIGH: 'HIGH'
+      }
+      return map[String(riskLevel || '').toUpperCase()] || riskLevel || '-'
+    },
+    getAiUrgencyClass(urgencyLevel) {
+      const value = String(urgencyLevel || '').toLowerCase()
+      return {
+        'risk-low': value === 'low',
+        'risk-medium': value === 'medium',
+        'risk-high': value === 'high',
+        'risk-critical': value === 'critical'
+      }
+    },
+    getAiRiskClass(riskLevel) {
+      const value = String(riskLevel || '').toLowerCase()
+      return {
+        'risk-low': value === 'low',
+        'risk-medium': value === 'medium',
+        'risk-high': value === 'high'
+      }
+    },
+    formatAiConfidence(confidence) {
+      if (confidence === null || confidence === undefined || confidence === '') return '-'
+      return `${confidence}%`
+    },
+    getAiConfidenceHint(analysis) {
+      const confidence = Number(analysis && analysis.confidence)
+      if (analysis && analysis.manualReviewNeeded) return '当前建议需要人工复核。'
+      if (!Number.isFinite(confidence)) return ''
+      if (confidence >= 85) return '当前建议为高可信。'
+      if (confidence >= 65) return '当前建议建议人工确认。'
+      return '当前建议低可信，仅供参考。'
+    },
+    formatSuggestedResponse(minutes) {
+      if (minutes === null || minutes === undefined || minutes === '') return '-'
+      return `建议 ${minutes} 分钟内响应`
+    },
+    splitKeywords(value) {
+      return String(value || '')
+        .split(',')
+        .map(item => item.trim())
+        .filter(Boolean)
+    },
+    parseSafetyTips(value) {
+      if (!value) return []
+      if (Array.isArray(value)) return value.filter(Boolean)
+      try {
+        const parsed = JSON.parse(value)
+        if (Array.isArray(parsed)) return parsed.filter(Boolean)
+      } catch (error) {}
+      return String(value)
+        .split(/[，,;；\n]/)
+        .map(item => item.trim())
+        .filter(Boolean)
     },
     handleCheckboxGroupChange(event) {
       this.selectedIds = event.detail.value || []
@@ -800,7 +1123,7 @@ export default {
       if (!this.autoRefresh) return
       this.stopAutoRefresh()
       this.timerId = setInterval(() => {
-        this.loadRepairs()
+        this.refreshRepairs(true)
       }, this.autoRefreshInterval * 1000)
     },
     stopAutoRefresh() {
@@ -1324,6 +1647,250 @@ export default {
   line-height: 1.55;
 }
 
+.ai-panel {
+  margin-top: 28rpx;
+  padding: 24rpx;
+  border: 1rpx solid #dce6f2;
+  border-radius: 18rpx;
+  background: #f8fbff;
+}
+
+.ai-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.ai-panel-title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #163149;
+}
+
+.ai-panel-subtitle {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: var(--repair-muted);
+}
+
+.ai-panel-actions {
+  display: flex;
+  gap: 12rpx;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.ai-action-btn {
+  margin: 0;
+  min-height: 56rpx;
+  line-height: 56rpx;
+  padding: 0 18rpx;
+  border-radius: 12rpx;
+  border: none;
+  font-size: 22rpx;
+}
+
+.ai-action-btn.primary {
+  background: linear-gradient(135deg, #2e7cf6 0%, #58a3ff 100%);
+  color: #fff;
+}
+
+.ai-action-btn.ghost {
+  background: #ffffff;
+  color: var(--repair-text);
+  border: 1rpx solid #dce6f2;
+}
+
+.ai-content {
+  margin-top: 22rpx;
+}
+
+.ai-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12rpx;
+  margin-bottom: 18rpx;
+}
+
+.ai-metric {
+  min-width: 0;
+  padding: 16rpx;
+  border-radius: 14rpx;
+  background: #ffffff;
+  border: 1rpx solid #e7edf5;
+}
+
+.ai-metric-label,
+.ai-detail-label {
+  display: block;
+  font-size: 21rpx;
+  color: var(--repair-muted);
+}
+
+.ai-metric-value {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 25rpx;
+  font-weight: 700;
+  color: var(--repair-text);
+  word-break: break-word;
+}
+
+.risk-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8rpx;
+  padding: 5rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 21rpx;
+  font-weight: 700;
+}
+
+.risk-pill.risk-low {
+  background: var(--repair-success-soft);
+  color: #2d8c59;
+}
+
+.risk-pill.risk-medium {
+  background: var(--repair-warning-soft);
+  color: #b97708;
+}
+
+.risk-pill.risk-high {
+  background: var(--repair-danger-soft);
+  color: #c44859;
+}
+
+.risk-pill.risk-critical {
+  background: #ef5e6d;
+  color: #ffffff;
+}
+
+.ai-detail-line {
+  display: grid;
+  grid-template-columns: 150rpx minmax(0, 1fr);
+  gap: 18rpx;
+  padding: 12rpx 0;
+  border-top: 1rpx solid #e7edf5;
+}
+
+.ai-detail-value {
+  font-size: 24rpx;
+  color: var(--repair-text);
+  word-break: break-word;
+}
+
+.ai-review-text {
+  font-size: 24rpx;
+  color: #2d8c59;
+  font-weight: 700;
+}
+
+.ai-review-text.warning {
+  color: #c44859;
+}
+
+.ai-tip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.ai-tip-item {
+  font-size: 23rpx;
+  line-height: 1.45;
+  color: #52687f;
+}
+
+.ai-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.ai-keyword {
+  padding: 5rpx 12rpx;
+  border-radius: 999rpx;
+  background: #eef5ff;
+  color: #235fb8;
+  font-size: 21rpx;
+  font-weight: 600;
+}
+
+.ai-suggestion {
+  line-height: 1.55;
+}
+
+.ai-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
+  margin-top: 12rpx;
+  font-size: 21rpx;
+  color: var(--repair-muted);
+  flex-wrap: wrap;
+}
+
+.ai-disclaimer {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 21rpx;
+  line-height: 1.5;
+  color: #7e8fa2;
+}
+
+.ai-empty {
+  padding: 26rpx 0 4rpx;
+  font-size: 24rpx;
+  color: var(--repair-muted);
+}
+
+.ai-history {
+  margin-top: 20rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid #dce6f2;
+}
+
+.ai-history-item {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #e7edf5;
+}
+
+.ai-history-item:last-child {
+  border-bottom: none;
+}
+
+.ai-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
+}
+
+.ai-history-title {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--repair-text);
+}
+
+.ai-history-time {
+  font-size: 21rpx;
+  color: var(--repair-muted);
+}
+
+.ai-history-summary {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: #66788b;
+  line-height: 1.45;
+}
+
 .detail-actions {
   display: flex;
   gap: 14rpx;
@@ -1411,6 +1978,11 @@ export default {
   }
 }
 
+.no-entry-anim .status-summary-card,
+.no-entry-anim .table-row {
+  animation: none;
+}
+
 @media (max-width: 1360rpx) {
   .query-panel,
   .pagination,
@@ -1422,6 +1994,23 @@ export default {
 
   .query-grid {
     grid-template-columns: 1fr;
+  }
+
+  .ai-panel-header {
+    flex-direction: column;
+  }
+
+  .ai-panel-actions {
+    justify-content: flex-start;
+  }
+
+  .ai-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ai-detail-line {
+    grid-template-columns: 1fr;
+    gap: 8rpx;
   }
 
   .table-panel {

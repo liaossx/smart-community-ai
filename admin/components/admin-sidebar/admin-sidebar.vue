@@ -155,6 +155,10 @@ export default {
         { text: '任务中心', icon: '⌘', path: '/admin/pages/admin/worker-tasks', roles: ['worker'] },
         { text: '报修管理', icon: '⌂', path: '/admin/pages/admin/repair-manage', roles: ['admin', 'super_admin'], badge: 0 },
         { text: '工单管理', icon: '▣', path: '/admin/pages/admin/work-order-manage', roles: ['admin', 'super_admin'], badge: 0 },
+        { text: '客服测试台', icon: 'AI', path: '/admin/pages/admin/ai-customer-service', roles: ['admin', 'super_admin'] },
+        { text: 'AI 运营周报', icon: '◎', path: '/admin/pages/admin/ai-operations', roles: ['admin', 'super_admin'] },
+        { text: 'AI 知识库', icon: '◇', path: '/admin/pages/admin/ai-knowledge', roles: ['admin', 'super_admin'] },
+        { text: 'AI 调用记录', icon: '≣', path: '/admin/pages/admin/ai-call-logs', roles: ['admin', 'super_admin'] },
         { text: '公告管理', icon: '✉', path: '/admin/pages/admin/notice-manage', roles: ['admin', 'super_admin'] },
         { text: '费用管理', icon: '¥', path: '/admin/pages/admin/fee-manage', roles: ['admin', 'super_admin'] },
         { text: '投诉处理', icon: '☏', path: '/admin/pages/admin/complaint-manage', roles: ['admin', 'super_admin'], badge: 0 },
@@ -278,17 +282,17 @@ export default {
 }
 
 .sidebar-fixed {
-  width: 250rpx;
+  width: 320rpx;
   height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 24rpx 16rpx 20rpx;
+  padding: 32rpx 20rpx 24rpx;
   box-sizing: border-box;
-  background: linear-gradient(180deg, #102a43 0%, #183b5b 100%);
+  background: linear-gradient(180deg, #1e3a8a 0%, #1e40af 100%);
 }
 
 .sidebar-header {
-  padding: 4rpx 10rpx 24rpx;
+  padding: 8rpx 16rpx 28rpx;
 }
 
 .brand-row {
@@ -298,7 +302,7 @@ export default {
 
 .brand-name {
   display: block;
-  font-size: 34rpx;
+  font-size: 42rpx;
   color: #ffffff;
   font-weight: 700;
   letter-spacing: 1rpx;
@@ -307,8 +311,8 @@ export default {
 .brand-version {
   display: block;
   margin-top: 8rpx;
-  font-size: 16rpx;
-  color: #86a3c4;
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .header-tools {
@@ -350,23 +354,23 @@ export default {
 }
 
 .menu-search {
-  height: 58rpx;
-  border-radius: 14rpx;
-  background: #21476a;
+  height: 64rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
-  padding: 0 18rpx;
-  color: #aac4e3;
-  margin: 0 12rpx 24rpx;
+  padding: 0 20rpx;
+  color: rgba(255, 255, 255, 0.8);
+  margin: 0 16rpx 28rpx;
 }
 
 .menu-search-icon {
-  font-size: 24rpx;
+  font-size: 28rpx;
 }
 
 .menu-search-text {
   margin-left: 14rpx;
-  font-size: 24rpx;
+  font-size: 26rpx;
 }
 
 .menu-scroll {
@@ -374,7 +378,7 @@ export default {
 }
 
 .menu-section {
-  padding: 0 8rpx 18rpx;
+  padding: 0 12rpx 20rpx;
 }
 
 .menu-section-head {
@@ -386,9 +390,10 @@ export default {
 }
 
 .menu-section-title {
-  color: #87a3c2;
-  font-size: 13rpx;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 20rpx;
   letter-spacing: 1.6rpx;
+  font-weight: 600;
 }
 
 .menu-section-gear {
@@ -397,12 +402,12 @@ export default {
 }
 
 .menu-item {
-  min-height: 58rpx;
+  min-height: 68rpx;
   display: flex;
   align-items: center;
-  padding: 0 20rpx;
-  border-radius: 18rpx;
-  color: #d6e3f3;
+  padding: 0 24rpx;
+  border-radius: 20rpx;
+  color: rgba(255, 255, 255, 0.85);
   position: relative;
   border: 1rpx solid transparent;
 }
@@ -417,15 +422,15 @@ export default {
 }
 
 .menu-icon {
-  width: 34rpx;
+  width: 40rpx;
   text-align: center;
-  font-size: 24rpx;
+  font-size: 30rpx;
 }
 
 .menu-text {
   flex: 1;
-  margin-left: 16rpx;
-  font-size: 19rpx;
+  margin-left: 18rpx;
+  font-size: 26rpx;
   color: inherit;
 }
 
@@ -437,13 +442,14 @@ export default {
 }
 
 .menu-badge {
-  min-width: 40rpx;
-  padding: 4rpx 10rpx;
+  min-width: 44rpx;
+  padding: 6rpx 12rpx;
   border-radius: 999rpx;
-  background: #2c74ff;
+  background: #ef4444;
   color: #fff;
-  font-size: 20rpx;
+  font-size: 22rpx;
   text-align: center;
+  font-weight: 600;
 }
 
 .menu-dot {

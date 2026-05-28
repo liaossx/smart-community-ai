@@ -130,16 +130,40 @@ export default {
           .trim()
           .replace(/[室号]$/u, '')
 
+        // ✅ 查询房屋时必须传入 communityId，避免查到其他小区的同名房屋
         const houseInfo = await request({
           url: '/api/house/info',
           method: 'GET',
-          params: { buildingNo, houseNo }
+          params: {
+            communityId: this.form.communityId,  // 🔥 增加小区ID参数
+            buildingNo,
+            houseNo
+          }
         })
+
+        // 🔍 调试：打印完整的房屋信息
+        console.log('🏠 查询房屋信息 - communityId:', this.form.communityId, 'buildingNo:', buildingNo, 'houseNo:', houseNo)
+        console.log('🏠 返回的房屋信息:', JSON.stringify(houseInfo, null, 2))
+
+        // 尝试多种可能的字段名提取 houseId
         const houseId = houseInfo?.id ?? houseInfo?.houseId ?? houseInfo?.data?.id ?? houseInfo?.data?.houseId
+
+        console.log('🏠 提取的 houseId:', houseId)
 
         if (!houseId) {
           uni.hideLoading()
+          console.error('❌ 未能从返回数据中提取 houseId')
           return uni.showToast({ title: '未找到对应房屋，请检查楼栋号和房屋号', icon: 'none' })
+        }
+
+        // ✅ 检查房屋是否已被绑定
+        if (houseInfo.bindStatus === 1) {
+          uni.hideLoading()
+          return uni.showModal({
+            title: '房屋已被绑定',
+            content: `该房屋（${buildingNo} ${houseNo}室）已被其他用户绑定，如有疑问请联系物业管理员。`,
+            showCancel: false
+          })
         }
 
         uni.showLoading({ title: '提交中...' })

@@ -195,16 +195,40 @@
           </view>
 
           <view class="detail-item">
+            <text class="detail-label">所属社区:</text>
+            <text class="detail-value">{{ getOrderCommunityText(currentOrder) }}</text>
+          </view>
+
+          <view class="detail-item">
             <text class="detail-label">维修人员:</text>
             <view class="detail-picker-wrap">
-              <picker mode="selector" :range="workerList" range-key="displayName" @change="handleWorkerSelect">
-                <view class="detail-picker">
-                  <text v-if="selectedWorker" class="detail-picker-text">
-                    {{ selectedWorker.displayName }}
-                  </text>
-                  <text v-else class="detail-picker-placeholder">请选择维修员</text>
+              <view
+                class="detail-picker worker-picker-trigger"
+                :class="{ disabled: workersLoading || !assignableWorkerList.length, expanded: showWorkerOptions }"
+                @click="toggleWorkerOptions"
+              >
+                <text v-if="selectedWorker" class="detail-picker-text">
+                  {{ selectedWorker.displayName }}
+                </text>
+                <text v-else class="detail-picker-placeholder">{{ workerPickerPlaceholder }}</text>
+                <text class="detail-picker-arrow">{{ showWorkerOptions ? '^' : 'v' }}</text>
+              </view>
+
+              <view v-if="showWorkerOptions && assignableWorkerList.length" class="worker-option-list">
+                <view
+                  v-for="worker in assignableWorkerList"
+                  :key="worker.userId || worker.id"
+                  class="worker-option-item"
+                  :class="{ active: isWorkerSelected(worker) }"
+                  @click.stop="selectWorker(worker)"
+                >
+                  <view class="worker-option-main">
+                    <text class="worker-option-name">{{ worker.displayName }}</text>
+                    <text class="worker-option-meta">社区 {{ worker.communityId || '未设置' }}</text>
+                  </view>
+                  <text v-if="isWorkerSelected(worker)" class="worker-option-check">已选择</text>
                 </view>
-              </picker>
+              </view>
             </view>
           </view>
 
@@ -225,8 +249,20 @@
             </view>
           </view>
 
-          <view v-if="!workerList.length" class="form-tip">
+          <view v-if="workersLoading" class="form-tip">
+            <text>正在加载维修员列表...</text>
+          </view>
+
+          <view v-else-if="workerLoadError" class="form-tip">
+            <text>{{ workerLoadError }}</text>
+          </view>
+
+          <view v-else-if="!workerList.length" class="form-tip">
             <text>暂无可用维修人员数据</text>
+          </view>
+
+          <view v-else-if="!assignableWorkerList.length" class="form-tip warning">
+            <text>当前工单所属社区暂无可指派维修员，请先在用户管理中确认维修员社区归属。</text>
           </view>
 
           <view class="detail-actions">
@@ -254,8 +290,10 @@ export default {
       showSidebar: false,
       loading: false,
       assigning: false,
+      workersLoading: false,
       workOrderList: [],
       workerList: [],
+      workerLoadError: '',
       repairIdFilter: '',
       statusFilter: '',
       currentPage: 1,
@@ -284,6 +322,7 @@ export default {
       showAssignDialog: false,
       currentOrder: null,
       selectedWorker: null,
+      showWorkerOptions: false,
       assignPriority: 1,
       monthOptions: [],
       monthIndex: 0,
@@ -311,6 +350,18 @@ export default {
     },
     priorityPickerIndex() {
       return Math.max(0, this.priorityOptions.findIndex(item => item.value === this.assignPriority))
+    },
+    assignableWorkerList() {
+      const communityId = this.currentOrder && this.currentOrder.communityId
+      if (!communityId) return this.workerList
+      return this.workerList.filter(worker => this.isWorkerAssignable(worker))
+    },
+    workerPickerPlaceholder() {
+      if (this.workersLoading) return '正在加载维修员...'
+      if (this.workerLoadError) return '维修员列表加载失败'
+      if (!this.workerList.length) return '暂无维修员可选'
+      if (!this.assignableWorkerList.length) return '当前社区暂无维修员可选'
+      return '请选择维修员'
     }
   },
   onLoad(options) {
@@ -438,21 +489,72 @@ export default {
         this.loading = false
       }
     },
-    async loadWorkers() {
-      try {
-        const res = await request('/api/user/inner/list/role', {
-          params: { role: 'worker' }
-        }, 'GET')
+    extractListData(res) {
+      const data = res?.data || res || {}
+      if (Array.isArray(data)) return data
+      if (Array.isArray(data.records)) return data.records
+      if (Array.isArray(data.data)) return data.data
+      if (Array.isArray(data.data?.records)) return data.data.records
+      return []
+    },
+    normalizeWorkerItem(item) {
+      const userId = item.userId || item.id || item.workerId || ''
+      const name = item.name || item.realName || item.username || '未命名'
+      const username = item.username || item.name || item.realName || ''
+      const phone = item.phone || item.mobile || item.tel || ''
+      const communityId = item.communityId || item.community_id || ''
+      return {
+        ...item,
+        id: item.id || item.userId || item.workerId || userId,
+        userId,
+        name,
+        username,
+        phone,
+        communityId,
+        displayName: `${name}${phone ? ` (${phone})` : ''}`
+      }
+    },
+    async loadWorkers(force = false) {
+      if (this.workersLoading) return
+      if (!force && this.workerList.length) return
 
-        const rawList = res?.data || res || []
-        const list = Array.isArray(rawList) ? rawList : (rawList.records || rawList.data || [])
-        this.workerList = list.map(item => ({
-          ...item,
-          displayName: `${item.name || item.username || '未命名'}${item.phone ? ` (${item.phone})` : ''}`
-        }))
+      this.workersLoading = true
+      this.workerLoadError = ''
+
+      try {
+        let list = []
+
+        try {
+          const res = await request('/api/user/inner/list/role', {
+            params: { role: 'worker' }
+          }, 'GET')
+          list = this.extractListData(res)
+        } catch (primaryError) {
+          console.warn('维修员专用接口未获取到数据，准备回退到用户列表接口', primaryError)
+        }
+
+        if (!list.length) {
+          const fallbackRes = await request('/api/admin/user/list', {
+            params: {
+              pageNum: 1,
+              pageSize: 200,
+              role: 'worker'
+            }
+          }, 'GET')
+          list = this.extractListData(fallbackRes).filter(item => String(item?.role || '').toLowerCase() === 'worker')
+        }
+
+        this.workerList = list.map(this.normalizeWorkerItem)
+
+        if (!this.workerList.length) {
+          this.workerLoadError = '当前没有可分配的维修员账号，请先在用户管理中确认工作人员账号是否存在'
+        }
       } catch (error) {
         console.error('加载维修员失败', error)
         this.workerList = []
+        this.workerLoadError = error?.message || '维修员列表加载失败，请检查工作人员账号或接口返回'
+      } finally {
+        this.workersLoading = false
       }
     },
     async loadStats() {
@@ -550,6 +652,9 @@ export default {
     getWorkerPhone(item) {
       return item.workerPhone || item.assigneePhone || '-'
     },
+    getOrderCommunityText(order) {
+      return order && order.communityId ? `社区 ${order.communityId}` : '社区未设置'
+    },
     getLatestTime(item) {
       return item.updateTime || item.completeTime || item.finishTime || item.processTime || item.assignTime || item.startTime || item.createTime || ''
     },
@@ -565,18 +670,37 @@ export default {
     openAssignDialog(order) {
       this.currentOrder = order
       this.selectedWorker = null
+      this.showWorkerOptions = false
       this.assignPriority = Number(order?.priority || 1) || 1
       this.showAssignDialog = true
+      this.loadWorkers(true)
     },
     closeAssignDialog() {
       this.showAssignDialog = false
       this.currentOrder = null
       this.selectedWorker = null
+      this.showWorkerOptions = false
       this.assignPriority = 1
     },
-    handleWorkerSelect(e) {
-      const index = Number(e?.detail?.value || 0)
-      this.selectedWorker = this.workerList[index] || null
+    toggleWorkerOptions() {
+      if (this.workersLoading || !this.assignableWorkerList.length) return
+      this.showWorkerOptions = !this.showWorkerOptions
+    },
+    selectWorker(worker) {
+      this.selectedWorker = worker || null
+      this.showWorkerOptions = false
+    },
+    isWorkerSelected(worker) {
+      const currentId = this.selectedWorker?.userId || this.selectedWorker?.id
+      const workerId = worker?.userId || worker?.id
+      return Boolean(currentId && workerId && String(currentId) === String(workerId))
+    },
+    isWorkerAssignable(worker) {
+      if (!worker) return false
+      const orderCommunityId = this.currentOrder && this.currentOrder.communityId
+      if (!orderCommunityId) return true
+      const workerCommunityId = worker.communityId || worker.community_id
+      return Boolean(workerCommunityId && String(workerCommunityId) === String(orderCommunityId))
     },
     handlePrioritySelect(e) {
       const index = Number(e?.detail?.value || 0)
@@ -586,6 +710,10 @@ export default {
       if (!this.currentOrder) return
       if (!this.selectedWorker) {
         uni.showToast({ title: '请选择维修员', icon: 'none' })
+        return
+      }
+      if (!this.isWorkerAssignable(this.selectedWorker)) {
+        uni.showToast({ title: '维修员与工单不属于同一社区', icon: 'none' })
         return
       }
 
@@ -616,7 +744,8 @@ export default {
 </script>
 
 <style scoped>
-.manage-container {
+.manage-container,
+.detail-modal {
   --work-primary: #2e7cf6;
   --work-primary-strong: #1f5fd0;
   --work-line: #e7edf5;
@@ -626,6 +755,9 @@ export default {
   --work-warning-soft: #fff6e9;
   --work-success-soft: #edf9f1;
   --work-info-soft: #edf5ff;
+}
+
+.manage-container {
   min-height: 100%;
   color: var(--work-text);
   background:
@@ -868,7 +1000,8 @@ export default {
 .table-head,
 .table-row {
   display: grid;
-  grid-template-columns: 220rpx 160rpx 140rpx 160rpx 180rpx 180rpx 220rpx 220rpx 220rpx;
+  grid-template-columns: 320rpx 180rpx 120rpx 150rpx 170rpx 170rpx 210rpx 210rpx 200rpx;
+  column-gap: 18rpx;
   align-items: center;
 }
 
@@ -891,6 +1024,8 @@ export default {
   padding: 18rpx 12rpx;
   font-size: 24rpx;
   color: var(--work-muted);
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .primary-text,
@@ -898,6 +1033,14 @@ export default {
 .minor-text {
   display: block;
   font-size: 24rpx;
+  max-width: 100%;
+}
+
+.col-order .primary-text,
+.col-repair .plain-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .primary-text,
@@ -1097,12 +1240,85 @@ export default {
 
 .detail-picker-wrap {
   flex: 1;
+  position: relative;
+}
+
+.worker-picker-trigger {
+  justify-content: space-between;
+}
+
+.worker-picker-trigger.disabled {
+  opacity: 0.7;
+}
+
+.worker-picker-trigger.expanded {
+  border-color: #8fb6f4;
+  background: #ffffff;
+}
+
+.detail-picker-arrow {
+  color: #9aabc0;
+  font-size: 22rpx;
+}
+
+.worker-option-list {
+  margin-top: 12rpx;
+  border: 1rpx solid #dce6f2;
+  border-radius: 16rpx;
+  background: #ffffff;
+  box-shadow: 0 16rpx 32rpx rgba(20, 50, 80, 0.08);
+  overflow: hidden;
+}
+
+.worker-option-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  min-height: 86rpx;
+  padding: 12rpx 24rpx;
+  border-bottom: 1rpx solid #edf2f7;
+}
+
+.worker-option-item:last-child {
+  border-bottom: none;
+}
+
+.worker-option-item.active {
+  background: #eef5ff;
+}
+
+.worker-option-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.worker-option-name {
+  font-size: 25rpx;
+  color: var(--work-text);
+}
+
+.worker-option-meta {
+  font-size: 21rpx;
+  color: var(--work-muted);
+}
+
+.worker-option-check {
+  font-size: 22rpx;
+  color: var(--work-primary);
 }
 
 .form-tip {
   margin-top: 8rpx;
   font-size: 24rpx;
   color: #d05768;
+}
+
+.form-tip.warning {
+  color: #a16207;
 }
 
 .detail-actions {
@@ -1116,6 +1332,13 @@ export default {
   min-height: 68rpx;
   line-height: 68rpx;
   font-size: 24rpx;
+}
+
+.detail-btn[disabled] {
+  opacity: 1;
+  background: linear-gradient(135deg, #d9e3f2 0%, #c7d4e8 100%);
+  color: #6f8092;
+  box-shadow: none;
 }
 
 .query-btn:active,

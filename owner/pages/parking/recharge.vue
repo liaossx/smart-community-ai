@@ -135,68 +135,126 @@ export default {
 
 <style>
 .page {
-  padding: 20rpx;
+  padding: 32px;
+  background-color: #f5f7fa;
+  min-height: 100vh;
 }
 
 .balance-card {
-  background: linear-gradient(135deg, #4facfe, #00f2fe);
-  border-radius: 20rpx;
-  padding: 40rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  padding: 24px;
   color: #fff;
-  margin-bottom: 30rpx;
+  margin-bottom: 32px;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
 }
 
 .balance-card .title {
-  font-size: 26rpx;
+  font-size: 14px;
   opacity: 0.9;
+  font-weight: 500;
+  letter-spacing: 0.2px;
 }
 
 .balance-card .amount {
-  font-size: 48rpx;
-  font-weight: bold;
-  margin-top: 10rpx;
+  font-size: 28px;
+  font-weight: 700;
+  margin-top: 8px;
+  letter-spacing: 0.3px;
 }
 
 .section {
-  margin-bottom: 30rpx;
+  margin-bottom: 32px;
 }
 
 .section-title {
-  font-size: 28rpx;
-  margin-bottom: 16rpx;
+  font-size: 16px;
+  margin-bottom: 16px;
   display: block;
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: 0.3px;
 }
 
 .amount-list {
   display: flex;
-  gap: 20rpx;
+  gap: 12px;
 }
 
 .amount-item {
   flex: 1;
   text-align: center;
-  padding: 20rpx 0;
-  border-radius: 12rpx;
-  border: 1px solid #ddd;
-  font-size: 28rpx;
+  padding: 16px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #e2e8f0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: #f8fafc;
+}
+
+.amount-item:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
 }
 
 .amount-item.active {
-  background-color: #4facfe;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #fff;
-  border-color: #4facfe;
+  border-color: #667eea;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
 .amount-input {
-  border: 1px solid #ddd;
-  border-radius: 12rpx;
-  padding: 20rpx;
-  font-size: 28rpx;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #1f2937;
+  background: #f8fafc;
+  width: 100%;
+  box-sizing: border-box;
+  transition: all 0.25s ease;
+  font-weight: 500;
+}
+
+.amount-input:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+}
+
+.amount-input:focus {
+  border-color: #667eea;
+  background: #f0f4ff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
 .btn.primary {
-  background-color: #4facfe;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #fff;
-  margin-top: 40rpx;
+  margin-top: 32px;
+  width: 100%;
+  height: 48px;
+  border-radius: 10px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
+  letter-spacing: 0.3px;
+}
+
+.btn.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.35);
+}
+
+.btn.primary:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
 }
 </style>

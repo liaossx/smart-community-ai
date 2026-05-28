@@ -1,261 +1,306 @@
 {
   "pages": [
-      {
-        "path": "owner/pages/login/login",
-        "style": {
-          "navigationBarTitleText": "登录"
-        }
-      },
-      {
-        "path": "admin/pages/admin/worker-tasks",
-        "style": {
-          "navigationBarTitleText": "任务中心",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "owner/pages/parking/index",
-        "style": {
-          "navigationBarTitleText": "停车管理"
-        }
-      },
-      {
-        "path": "owner/pages/topic/index",
-        "style": {
-          "navigationBarTitleText": "社区话题"
-        }
-      },
-      {
-        "path": "owner/pages/mine/index",
-        "style": {
-          "navigationBarTitleText": "个人中心"
-        }
-      },
-      {
-        "path": "owner/pages/communityService/pay-fee",
-        "style": {
-          "navigationBarTitleText": "费用缴纳"
-        }
-      },
-      {
-        "path": "owner/pages/communityService/visitor-apply",
-        "style": {
-          "navigationBarTitleText": "访客登记"
-        }
-      },
-      {
-        "path": "owner/pages/communityService/complaint",
-        "style": {
-          "navigationBarTitleText": "投诉建议"
-        }
-      },
-      {
-        "path": "owner/pages/communityService/activity-list",
-        "style": {
-          "navigationBarTitleText": "社区活动"
-        }
-      },
-      {
-        "path": "owner/pages/mine/profile",
-        "style": {
-          "navigationBarTitleText": "个人信息"
-        }
-      },
-      {
-        "path": "owner/pages/index/index",
-        "style": {
-          "navigationBarTitleText": "智慧社区"
-        }
-      },
-      {
-        "path": "owner/pages/register/register",
-        "style": {
-          "navigationBarTitleText": "用户注册"
-        }
-      },
-      {
-        "path": "owner/pages/repair/repair",
-        "style": {
-          "navigationBarTitleText": "提交报修"
-        }
-      },
-      {
-        "path": "admin/pages/admin/repair-manage",
-        "style": {
-          "navigationBarTitleText": "报修管理",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/work-order-manage",
-        "style": {
-          "navigationBarTitleText": "工单管理",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/dashboard/index",
-        "style": {
-          "navigationBarTitleText": "仪表盘",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/user-manage",
-        "style": {
-          "navigationBarTitleText": "用户管理",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/notice-manage",
-        "style": {
-          "navigationBarTitleText": "公告管理",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/parking-manage",
-        "style": {
-          "navigationBarTitleText": "停车管理",
-          "navigationStyle": "custom"
-        }
-      },
-      
-      {
-        "path": "admin/pages/admin/notice-edit",
-        "style": {
-          "navigationBarTitleText": "编辑公告",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/fee-manage",
-        "style": {
-          "navigationBarTitleText": "费用管理",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/complaint-manage",
-        "style": {
-          "navigationBarTitleText": "投诉处理",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/visitor-manage",
-        "style": {
-          "navigationBarTitleText": "访客审核",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/register-review",
-        "style": {
-          "navigationBarTitleText": "注册审核",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/house-bind-review",
-        "style": {
-          "navigationBarTitleText": "房屋绑定审核",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/activity-manage",
-        "style": {
-          "navigationBarTitleText": "社区活动",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/activity-edit",
-        "style": {
-          "navigationBarTitleText": "发布活动",
-          "navigationStyle": "default"
-        }
-      },
-      {
-        "path": "admin/pages/admin/activity-signups",
-        "style": {
-          "navigationBarTitleText": "报名管理",
-          "navigationStyle": "default"
-        }
-      },
-      {
-        "path": "admin/pages/admin/car-audit",
-        "style": {
-          "navigationBarTitleText": "车辆审核",
-          "navigationStyle": "default"
-        }
-      },
-      {
-        "path": "admin/pages/admin/oper-log",
-        "style": {
-          "navigationBarTitleText": "操作日志",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "admin/pages/admin/system-config",
-        "style": {
-          "navigationBarTitleText": "系统配置",
-          "navigationStyle": "custom"
-        }
-      },
-      {
-        "path": "owner/pages/notice/list",
-        "style": {
-          "navigationBarTitleText": "公告列表"
-        }
-      },
-      {
-        "path": "owner/pages/notice/detail",
-        "style": {
-          "navigationBarTitleText": "公告详情"
-        }
-      },
-	  {
-	    "path": "owner/pages/topic/detail",
-	    "style": {
-	      "navigationBarTitleText": "话题详情"
-	    }
-	  },
-	  {
-	    "path": "owner/pages/topic/list",
-	    "style": {
-	      "navigationBarTitleText": "话题详情"
-	    }
-	  },
-	  {
-		"path":"owner/pages/parking/recharge",
-		"style":{
-			"navigationBarTitleText":"充值页面"
-		}
-	  },
-	  {
-	  	"path":"owner/pages/parking/space-detail",
-  	"style":{
-  			"navigationBarTitleText":"车位详细页面"
-  		}
-  },
-  {
-    "path": "owner/pages/parking/bind-car",
-    "style": {
-      "navigationBarTitleText": "绑定车辆"
+    {
+      "path": "owner/pages/login/login",
+      "style": {
+        "navigationBarTitleText": "登录"
+      }
+    },
+    {
+      "path": "admin/pages/admin/worker-tasks",
+      "style": {
+        "navigationBarTitleText": "任务中心",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/parking/index",
+      "style": {
+        "navigationBarTitleText": "停车管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/topic/index",
+      "style": {
+        "navigationBarTitleText": "社区话题",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/mine/index",
+      "style": {
+        "navigationBarTitleText": "个人中心",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/communityService/pay-fee",
+      "style": {
+        "navigationBarTitleText": "费用缴纳",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/communityService/visitor-apply",
+      "style": {
+        "navigationBarTitleText": "访客登记",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/communityService/complaint",
+      "style": {
+        "navigationBarTitleText": "投诉建议",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/communityService/activity-list",
+      "style": {
+        "navigationBarTitleText": "社区活动",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/mine/profile",
+      "style": {
+        "navigationBarTitleText": "个人信息"
+      }
+    },
+    {
+      "path": "owner/pages/index/index",
+      "style": {
+        "navigationBarTitleText": "智慧社区",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/register/register",
+      "style": {
+        "navigationBarTitleText": "用户注册"
+      }
+    },
+    {
+      "path": "owner/pages/repair/repair",
+      "style": {
+        "navigationBarTitleText": "提交报修",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/customerService/ai-chat",
+      "style": {
+        "navigationBarTitleText": "AI 客服",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/repair-manage",
+      "style": {
+        "navigationBarTitleText": "报修管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/work-order-manage",
+      "style": {
+        "navigationBarTitleText": "工单管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/ai-customer-service",
+      "style": {
+        "navigationBarTitleText": "客服测试台",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/ai-operations",
+      "style": {
+        "navigationBarTitleText": "AI 运营周报",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/ai-knowledge",
+      "style": {
+        "navigationBarTitleText": "AI 知识库",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/ai-call-logs",
+      "style": {
+        "navigationBarTitleText": "AI 调用记录",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/dashboard/index",
+      "style": {
+        "navigationBarTitleText": "仪表盘",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/user-manage",
+      "style": {
+        "navigationBarTitleText": "用户管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/notice-manage",
+      "style": {
+        "navigationBarTitleText": "公告管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/parking-manage",
+      "style": {
+        "navigationBarTitleText": "停车管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/notice-edit",
+      "style": {
+        "navigationBarTitleText": "编辑公告",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/fee-manage",
+      "style": {
+        "navigationBarTitleText": "费用管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/complaint-manage",
+      "style": {
+        "navigationBarTitleText": "投诉处理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/visitor-manage",
+      "style": {
+        "navigationBarTitleText": "访客审核",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/register-review",
+      "style": {
+        "navigationBarTitleText": "注册审核",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/house-bind-review",
+      "style": {
+        "navigationBarTitleText": "房屋绑定审核",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/activity-manage",
+      "style": {
+        "navigationBarTitleText": "社区活动",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/activity-edit",
+      "style": {
+        "navigationBarTitleText": "发布活动",
+        "navigationStyle": "default"
+      }
+    },
+    {
+      "path": "admin/pages/admin/activity-signups",
+      "style": {
+        "navigationBarTitleText": "报名管理",
+        "navigationStyle": "default"
+      }
+    },
+    {
+      "path": "admin/pages/admin/car-audit",
+      "style": {
+        "navigationBarTitleText": "车辆审核",
+        "navigationStyle": "default"
+      }
+    },
+    {
+      "path": "admin/pages/admin/oper-log",
+      "style": {
+        "navigationBarTitleText": "操作日志",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "admin/pages/admin/system-config",
+      "style": {
+        "navigationBarTitleText": "系统配置",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/notice/list",
+      "style": {
+        "navigationBarTitleText": "公告列表",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/notice/detail",
+      "style": {
+        "navigationBarTitleText": "公告详情",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "owner/pages/topic/detail",
+      "style": {
+        "navigationBarTitleText": "话题详情"
+      }
+    },
+    {
+      "path": "owner/pages/topic/list",
+      "style": {
+        "navigationBarTitleText": "话题详情"
+      }
+    },
+    {
+      "path": "owner/pages/parking/recharge",
+      "style": {
+        "navigationBarTitleText": "充值页面"
+      }
+    },
+    {
+      "path": "owner/pages/parking/space-detail",
+      "style": {
+        "navigationBarTitleText": "车位详细页面"
+      }
+    },
+    {
+      "path": "owner/pages/parking/bind-car",
+      "style": {
+        "navigationBarTitleText": "绑定车辆"
+      }
+    },
+    {
+      "path": "owner/pages/mine/house-bind",
+      "style": {
+        "navigationBarTitleText": "绑定房屋"
+      }
     }
-  },
-  {
-    "path": "owner/pages/mine/house-bind",
-    "style": {
-      "navigationBarTitleText": "绑定房屋"
-    }
-  }
-],
-"tabBar": {
+  ],
+  "tabBar": {
     "color": "#7A7E83",
     "selectedColor": "#2D81FF",
     "borderStyle": "black",

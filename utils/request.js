@@ -1,5 +1,7 @@
 // @/utils/request.js（统一请求配置）
-const DEFAULT_BASE_URL = 'http://192.168.1.65:80'
+const DEFAULT_BASE_URL = 'http://localhost:80'
+const DEFAULT_TIMEOUT = 10000
+const AI_TIMEOUT = 60000
 
 function normalizeBaseUrl(url) {
   return String(url || '').replace(/\/+$/, '')
@@ -25,6 +27,32 @@ function getBaseUrl() {
   return DEFAULT_BASE_URL
 }
 
+function isAbsoluteUrl(url) {
+  return /^https?:\/\//i.test(String(url || ''))
+}
+
+function isAiRequestUrl(url) {
+  return String(url || '').includes('/api/ai/')
+}
+
+function getAiErrorMessage(error) {
+  const message = String(error && (error.errMsg || error.message || error) || '')
+
+  if (message.includes('timeout') || message.includes('请求超时')) {
+    return 'AI 生成耗时较长，请稍后重试。'
+  }
+  if (message.includes('CORS') || message.includes('Access-Control-Allow-Origin') || message.includes('跨域')) {
+    return '接口跨域受限，请检查是否通过网关访问。'
+  }
+  if (message.includes('Connection reset') || message.includes('连接被重置')) {
+    return '大模型服务网络波动，请稍后重试。'
+  }
+  if (message.includes('无法连接到服务器')) {
+    return 'AI 服务未连接，请检查 ai-service 或网关是否启动。'
+  }
+  return 'AI 服务暂时不可用，请稍后重试。'
+}
+
 function getRequestHint(requestUrl) {
   const hints = []
 
@@ -38,6 +66,60 @@ function getRequestHint(requestUrl) {
 
   hints.push(`请确认接口基地址可访问：${requestUrl}`)
   return hints.join('')
+}
+
+function normalizeServerErrorMessage(rawMsg, requestUrl = '') {
+  let message = String(rawMsg || '').trim()
+  if (!message) {
+    return ''
+  }
+
+  if (message.includes('Duplicate entry') || message.includes('SQLIntegrityConstraintViolationException')) {
+    if (message.includes('sys_user_register_request') && message.toLowerCase().includes('username')) {
+      return '用户名已存在或已提交注册申请，请更换用户名'
+    }
+    return '数据已存在，请勿重复提交'
+  }
+
+  const knownBusinessErrors = [
+    {
+      match: msg => msg.includes('已报名该活动') || msg.includes('您已报名') || (requestUrl.includes('/api/activity/join') && msg.includes('已报名')),
+      text: '您已报名该活动，请勿重复报名'
+    },
+    {
+      match: msg => msg.includes('余额不足'),
+      text: '余额不足，请先充值'
+    },
+    {
+      match: msg => msg.includes('未绑定房屋'),
+      text: '您还未绑定房屋，请先完成房屋绑定'
+    },
+    {
+      match: msg => msg.includes('未绑定车牌'),
+      text: '当前未绑定车牌，请先绑定车辆'
+    }
+  ]
+
+  const matchedError = knownBusinessErrors.find(item => item.match(message))
+  if (matchedError) {
+    return matchedError.text
+  }
+
+  message = message
+    .replace(/^系统内部错误[:：]\s*/i, '')
+    .replace(/^request processing failed;?\s*/i, '')
+    .replace(/nested exception is\s+/gi, '')
+    .replace(/(?:java|javax)\.[\w.$]+(?:exception)?:\s*/gi, '')
+    .replace(/org\.[\w.$]+(?:exception)?:\s*/gi, '')
+    .replace(/com\.[\w.$]+(?:exception)?:\s*/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  if (!message) {
+    return '操作失败，请稍后重试'
+  }
+
+  return message
 }
 
 function request(options) {
@@ -70,7 +152,9 @@ function request(options) {
       url,
       params,
       data,
-      method
+      method,
+      timeout: DEFAULT_TIMEOUT,
+      suppressErrorToast: false
     };
   } else {
     // 方式2：完整选项调用 request({ url, method, data })
@@ -79,8 +163,14 @@ function request(options) {
       params: {},
       data: {},
       method: 'POST',
+      timeout: DEFAULT_TIMEOUT,
+      suppressErrorToast: false,
       ...options
     };
+  }
+
+  if (!finalOptions.timeout || finalOptions.timeout === DEFAULT_TIMEOUT) {
+    finalOptions.timeout = isAiRequestUrl(finalOptions.url) ? AI_TIMEOUT : DEFAULT_TIMEOUT
   }
   
   // 统一设置header（简化token获取逻辑）
@@ -106,7 +196,7 @@ function request(options) {
 
   // 2. 拼接URL参数（params）
   const baseUrl = getBaseUrl()
-  let requestUrl = baseUrl + finalOptions.url;
+  let requestUrl = isAbsoluteUrl(finalOptions.url) ? finalOptions.url : baseUrl + finalOptions.url;
   if (finalOptions.params && Object.keys(finalOptions.params).length > 0) {
     console.log('请求参数:', finalOptions.params)
     const paramStr = Object.entries(finalOptions.params)
@@ -133,7 +223,7 @@ function request(options) {
       data: finalOptions.data,
       method: finalOptions.method,
       header: finalOptions.header,
-      timeout: 10000,
+      timeout: finalOptions.timeout,
       success: (res) => {
         uni.hideLoading()
         
@@ -142,14 +232,7 @@ function request(options) {
         const { code, msg, data } = responseData;
         const bizCode = typeof code === 'string' ? parseInt(code, 10) : code;
         const rawMsg = msg == null ? '' : String(msg)
-        let normalizedMsg = rawMsg
-        if (normalizedMsg.includes('Duplicate entry') || normalizedMsg.includes('SQLIntegrityConstraintViolationException')) {
-          if (normalizedMsg.includes('sys_user_register_request') && normalizedMsg.toLowerCase().includes('username')) {
-            normalizedMsg = '用户名已存在或已提交注册申请，请更换用户名'
-          } else {
-            normalizedMsg = '数据已存在，请勿重复提交'
-          }
-        }
+        const normalizedMsg = normalizeServerErrorMessage(rawMsg, requestUrl)
         console.log('响应状态:', res.statusCode, '业务code:', code, 'msg:', rawMsg, 'url:', requestUrl)
         
         // 检查状态码
@@ -187,11 +270,13 @@ function request(options) {
               reject(new Error(normalizedMsg || '无权限操作'));
             } else {
               // 其他业务错误，显示详细提示
-              uni.showModal({
-                title: '操作失败',
-                content: normalizedMsg || '操作失败，请重试',
-                showCancel: false
-              })
+              if (!finalOptions.suppressErrorToast) {
+                uni.showModal({
+                  title: '操作失败',
+                  content: normalizedMsg || '操作失败，请重试',
+                  showCancel: false
+                })
+              }
               reject(new Error(normalizedMsg || '操作失败'));
             }
           }
@@ -216,11 +301,13 @@ function request(options) {
             const errMsg = normalizedMsg || `请求失败，状态码: ${res.statusCode}`;
             console.warn('HTTP错误:', res.statusCode, 'url:', requestUrl)
             console.warn('错误详情(Body):', JSON.stringify(res.data)) // 新增：打印后端返回的具体错误信息
-            uni.showModal({
-              title: '网络错误',
-              content: errMsg,
-              showCancel: false
-            })
+            if (!finalOptions.suppressErrorToast) {
+              uni.showModal({
+                title: '网络错误',
+                content: errMsg,
+                showCancel: false
+              })
+            }
             reject(new Error(errMsg));
           }
         }
@@ -232,7 +319,7 @@ function request(options) {
         
         // 处理不同类型的网络错误
         if (err.errMsg.includes('timeout')) {
-          errMsg = '请求超时，请检查网络连接';
+          errMsg = isAiRequestUrl(requestUrl) ? getAiErrorMessage(err) : '请求超时，请检查网络连接';
         } else if (err.errMsg.includes('connect')) {
           errMsg = '无法连接到服务器，请检查服务器是否启动';
         } else if (err.errMsg.includes('abort')) {
@@ -245,11 +332,13 @@ function request(options) {
         
         // 显示详细的错误提示
         console.error('请求失败:', err && err.errMsg, 'url:', requestUrl)
-        uni.showModal({
-          title: '网络错误',
-          content: errMsg,
-          showCancel: false
-        })
+        if (!finalOptions.suppressErrorToast) {
+          uni.showModal({
+            title: '网络错误',
+            content: errMsg,
+            showCancel: false
+          })
+        }
         
         reject(new Error(errMsg));
       },
@@ -280,6 +369,14 @@ request.delete = (url, options = {}) => {
   return request({ url, method: 'DELETE', ...options });
 }
 
+function aiRequest(options) {
+  return request({
+    ...options,
+    timeout: options && options.timeout ? options.timeout : AI_TIMEOUT,
+    suppressErrorToast: options && options.suppressErrorToast !== undefined ? options.suppressErrorToast : true
+  })
+}
+
 // Debug log to ensure methods are attached
 console.log('request.js loaded. Methods attached:', {
   get: typeof request.get,
@@ -288,4 +385,5 @@ console.log('request.js loaded. Methods attached:', {
   delete: typeof request.delete
 });
 
+export { request, aiRequest, getAiErrorMessage, getBaseUrl };
 export default request;
