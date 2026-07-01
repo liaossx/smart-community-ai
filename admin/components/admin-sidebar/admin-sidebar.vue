@@ -157,6 +157,7 @@ export default {
         { text: '工单管理', icon: '▣', path: '/admin/pages/admin/work-order-manage', roles: ['admin', 'super_admin'], badge: 0 },
         { text: '客服测试台', icon: 'AI', path: '/admin/pages/admin/ai-customer-service', roles: ['admin', 'super_admin'] },
         { text: 'AI 运营周报', icon: '◎', path: '/admin/pages/admin/ai-operations', roles: ['admin', 'super_admin'] },
+        { text: 'AI 运营洞察', icon: '◆', path: '/admin/pages/admin/ai-operations-insights', roles: ['admin', 'super_admin'] },
         { text: 'AI 知识库', icon: '◇', path: '/admin/pages/admin/ai-knowledge', roles: ['admin', 'super_admin'] },
         { text: 'AI 调用记录', icon: '≣', path: '/admin/pages/admin/ai-call-logs', roles: ['admin', 'super_admin'] },
         { text: '公告管理', icon: '✉', path: '/admin/pages/admin/notice-manage', roles: ['admin', 'super_admin'] },

@@ -107,6 +107,7 @@ export default {
         { name: '工单管理', icon: '📝', color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', path: '/admin/pages/admin/work-order-manage', badgeKey: 'workorder' },
         { name: '客服测试台', icon: 'AI', color: 'linear-gradient(135deg, #2563eb 0%, #36c2ff 100%)', path: '/admin/pages/admin/ai-customer-service' },
         { name: 'AI 周报', icon: '◎', color: 'linear-gradient(135deg, #16a34a 0%, #a3e635 100%)', path: '/admin/pages/admin/ai-operations' },
+        { name: 'AI 运营洞察', icon: '◆', color: 'linear-gradient(135deg, #0f2235 0%, #1b5b5a 100%)', path: '/admin/pages/admin/ai-operations-insights' },
         { name: 'AI 知识库', icon: '◇', color: 'linear-gradient(135deg, #0f766e 0%, #5eead4 100%)', path: '/admin/pages/admin/ai-knowledge' },
         { name: '公告管理', icon: '📢', color: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', path: '/admin/pages/admin/notice-manage' },
         { name: '费用管理', icon: '💰', color: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)', path: '/admin/pages/admin/fee-manage' },

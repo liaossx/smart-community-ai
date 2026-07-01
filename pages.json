@@ -124,6 +124,13 @@
       }
     },
     {
+      "path": "admin/pages/admin/ai-operations-insights",
+      "style": {
+        "navigationBarTitleText": "AI 运营洞察中心",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "admin/pages/admin/ai-knowledge",
       "style": {
         "navigationBarTitleText": "AI 知识库",

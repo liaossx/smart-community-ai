@@ -51,6 +51,27 @@
           </view>
           <text class="sync-batch">{{ lastSyncResult ? (lastSyncResult.syncBatchNo || '-') : '点击“同步公告”后展示同步批次和结果。' }}</text>
         </view>
+        <view class="embedding-card" :class="{ stale: embeddingDirty, empty: !lastEmbeddingResult }">
+          <view class="sync-head">
+            <text class="sync-title">向量状态</text>
+            <text class="sync-status" :class="{ warning: embeddingDirty }">{{ embeddingDirty ? '待重建' : (lastEmbeddingResult ? '已重建' : '暂无记录') }}</text>
+          </view>
+          <view v-if="lastEmbeddingResult" class="sync-metrics">
+            <view class="sync-metric">
+              <text class="sync-label">扫描</text>
+              <text class="sync-value">{{ lastEmbeddingResult.scannedCount || 0 }}</text>
+            </view>
+            <view class="sync-metric">
+              <text class="sync-label">生成</text>
+              <text class="sync-value success">{{ lastEmbeddingResult.embeddedCount || 0 }}</text>
+            </view>
+            <view class="sync-metric">
+              <text class="sync-label">失败</text>
+              <text class="sync-value danger">{{ lastEmbeddingResult.failedCount || 0 }}</text>
+            </view>
+          </view>
+          <text class="sync-batch">{{ getEmbeddingStatusText() }}</text>
+        </view>
       </view>
 
       <view class="filter-panel">
@@ -164,9 +185,23 @@
                 <text>置信度 {{ answer.confidence == null ? '-' : answer.confidence + '%' }}</text>
               </view>
               <text v-if="answer.cannotAnswer" class="danger-text">建议转人工</text>
+              <view v-if="normalizeCitations(answer.citations).length" class="citation-row">
+                <text class="citation-label">引用</text>
+                <text v-for="citation in normalizeCitations(answer.citations)" :key="citation" class="citation-chip">{{ citation }}</text>
+              </view>
               <view v-if="(answer.sources || []).length" class="source-list">
                 <view v-for="source in answer.sources" :key="source.sourceId || source.title" class="source-item">
-                  <text class="source-title">{{ source.title || source.sourceId || '参考资料' }}</text>
+                  <view class="source-head">
+                    <text class="source-title">{{ source.title || source.sourceId || '参考资料' }}</text>
+                    <text class="source-score">score {{ formatScore(source.score) }}</text>
+                  </view>
+                  <view class="retrieval-row">
+                    <text class="retrieval-pill" :class="getRetrievalModeClass(source.retrievalMode)">
+                      {{ getRetrievalModeLabel(source.retrievalMode) }}
+                    </text>
+                    <text class="retrieval-score">keyword {{ formatScore(source.keywordScore) }}</text>
+                    <text class="retrieval-score">vector {{ formatScore(source.vectorScore) }}</text>
+                  </view>
                   <text class="source-excerpt">{{ source.excerpt || '-' }}</text>
                 </view>
               </view>
@@ -220,6 +255,8 @@ export default {
       pageSize: 50,
       documents: [],
       lastSyncResult: null,
+      lastEmbeddingResult: null,
+      embeddingDirty: false,
       answer: null,
       testQuestion: '',
       query: {
@@ -464,7 +501,7 @@ export default {
             this.form.status = result.status
           }
         }
-        uni.showToast({ title: '保存成功', icon: 'success' })
+        this.markEmbeddingDirty('保存成功，知识内容已变更。')
         this.loadDocuments()
       } catch (error) {
         uni.showToast({ title: getAiErrorMessage(error), icon: 'none' })
@@ -481,7 +518,7 @@ export default {
           if (!res.confirm) return
           try {
             await disableKnowledgeDocument(this.editingId)
-            uni.showToast({ title: '已禁用', icon: 'success' })
+            this.markEmbeddingDirty('已禁用，知识状态已变更。')
             this.form.status = 'DISABLED'
             this.loadDocuments()
           } catch (error) {
@@ -500,8 +537,16 @@ export default {
         const failed = result && result.failedCount != null ? result.failedCount : '-'
         uni.showModal({
           title: '公告同步完成',
-          content: `同步 ${synced} 条，禁用 ${disabled} 条，失败 ${failed} 条。`,
-          showCancel: false
+          content: `同步 ${synced} 条，禁用 ${disabled} 条，失败 ${failed} 条。\n\n公告知识已变更，是否现在重建向量？`,
+          confirmText: '重建向量',
+          cancelText: '稍后处理',
+          success: (res) => {
+            if (res.confirm) {
+              this.handleRebuildEmbeddings()
+            } else {
+              this.embeddingDirty = true
+            }
+          }
         })
         this.loadDocuments()
       } catch (error) {
@@ -514,6 +559,8 @@ export default {
       this.embeddingRebuilding = true
       try {
         const result = await rebuildKnowledgeEmbeddings()
+        this.lastEmbeddingResult = result || null
+        this.embeddingDirty = false
         const scanned = result && result.scannedCount != null ? result.scannedCount : '-'
         const embedded = result && result.embeddedCount != null ? result.embeddedCount : '-'
         const failed = result && result.failedCount != null ? result.failedCount : '-'
@@ -552,6 +599,54 @@ export default {
     formatTime(value) {
       if (!value) return '-'
       return String(value).replace('T', ' ').slice(0, 19)
+    },
+    markEmbeddingDirty(message) {
+      this.embeddingDirty = true
+      uni.showModal({
+        title: '需要重建向量',
+        content: `${message}\n\n新知识要参与向量检索，需要重建 Embedding。是否现在重建？`,
+        confirmText: '重建向量',
+        cancelText: '稍后处理',
+        success: (res) => {
+          if (res.confirm) {
+            this.handleRebuildEmbeddings()
+          }
+        }
+      })
+    },
+    getEmbeddingStatusText() {
+      if (this.embeddingDirty) return '知识库已发生变更，建议重建向量后再测试 RAG。'
+      if (!this.lastEmbeddingResult) return '点击“重建向量”后展示 Provider、模型和生成结果。'
+      const provider = this.lastEmbeddingResult.provider || '-'
+      const model = this.lastEmbeddingResult.model || '-'
+      const dimension = this.lastEmbeddingResult.dimension || '-'
+      return `${provider} / ${model} / ${dimension}维`
+    },
+    normalizeCitations(value) {
+      return Array.isArray(value) ? value.map(item => String(item).trim()).filter(Boolean) : []
+    },
+    formatScore(value) {
+      if (value === null || value === undefined || value === '') return '-'
+      const number = Number(value)
+      if (!Number.isFinite(number)) return '-'
+      return Number.isInteger(number) ? String(number) : number.toFixed(1)
+    },
+    getRetrievalModeLabel(mode) {
+      const normalized = String(mode || '').toUpperCase()
+      const labels = {
+        HYBRID: 'HYBRID 混合',
+        VECTOR: 'VECTOR 向量',
+        KEYWORD: 'KEYWORD 关键词'
+      }
+      return labels[normalized] || (normalized || 'UNKNOWN')
+    },
+    getRetrievalModeClass(mode) {
+      const normalized = String(mode || '').toLowerCase()
+      return {
+        hybrid: normalized === 'hybrid',
+        vector: normalized === 'vector',
+        keyword: normalized === 'keyword'
+      }
     }
   }
 }
@@ -612,13 +707,14 @@ export default {
 
 .overview-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(320rpx, 1.2fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(320rpx, 1.2fr) minmax(320rpx, 1.2fr);
   gap: 14rpx;
   margin-bottom: 18rpx;
 }
 
 .overview-card,
-.sync-card {
+.sync-card,
+.embedding-card {
   min-height: 132rpx;
   padding: 20rpx;
   border: 1rpx solid var(--ai-line);
@@ -666,15 +762,22 @@ export default {
   line-height: 1.5;
 }
 
-.sync-card {
+.sync-card,
+.embedding-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 12rpx;
 }
 
-.sync-card.empty {
+.sync-card.empty,
+.embedding-card.empty {
   background: #fbfdff;
+}
+
+.embedding-card.stale {
+  border-color: #fed7aa;
+  background: #fffaf3;
 }
 
 .sync-head,
@@ -692,6 +795,10 @@ export default {
 .sync-status {
   color: var(--ai-primary);
   font-size: 21rpx;
+}
+
+.sync-status.warning {
+  color: #b97708;
 }
 
 .sync-metric {
@@ -941,6 +1048,67 @@ export default {
   margin-top: 10rpx;
   color: var(--ai-muted);
   font-size: 21rpx;
+}
+
+.citation-row,
+.retrieval-row,
+.source-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  align-items: center;
+}
+
+.citation-row {
+  margin-top: 12rpx;
+}
+
+.citation-label,
+.citation-chip,
+.retrieval-pill,
+.retrieval-score,
+.source-score {
+  font-size: 20rpx;
+}
+
+.citation-label,
+.retrieval-score,
+.source-score {
+  color: var(--ai-muted);
+}
+
+.citation-chip {
+  padding: 4rpx 10rpx;
+  border-radius: 999rpx;
+  background: #eef5ff;
+  color: #235fb8;
+}
+
+.retrieval-row {
+  margin-top: 8rpx;
+}
+
+.retrieval-pill {
+  padding: 4rpx 10rpx;
+  border-radius: 999rpx;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 700;
+}
+
+.retrieval-pill.hybrid {
+  background: #ecfdf3;
+  color: #16834a;
+}
+
+.retrieval-pill.vector {
+  background: #eef5ff;
+  color: #235fb8;
+}
+
+.retrieval-pill.keyword {
+  background: #fff7ea;
+  color: #b97708;
 }
 
 .source-list {

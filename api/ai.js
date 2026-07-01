@@ -13,6 +13,14 @@ export function generateOperationsReport(params) {
   })
 }
 
+export function generateOperationsInsights(params) {
+  return aiRequest({
+    url: aiUrl('/api/ai/operations/insights/from-db'),
+    method: 'GET',
+    params
+  })
+}
+
 export function askCustomerService(data) {
   return aiRequest({
     url: aiUrl('/api/ai/community/customer-service/ask'),

@@ -10,7 +10,7 @@
     <view class="ops-page">
       <view class="filter-panel">
         <view class="title-group">
-          <text class="page-title">后台运营 AI 助手</text>
+          <text class="page-title">AI 运营周报</text>
           <text class="page-subtitle">从业务表聚合 sourceData，生成运营摘要、风险提醒和建议动作。</text>
         </view>
         <view class="filter-grid">
@@ -23,7 +23,7 @@
             <picker mode="date" :value="startDate" :end="endDate || today" @change="handleStartDateChange">
               <view class="date-picker">
                 <text class="date-picker-text">{{ startDate || '请选择开始日期' }}</text>
-                <text class="date-picker-icon">▼</text>
+                <text class="date-picker-icon">▾</text>
               </view>
             </picker>
           </view>
@@ -32,7 +32,7 @@
             <picker mode="date" :value="endDate" :start="startDate" :end="today" @change="handleEndDateChange">
               <view class="date-picker">
                 <text class="date-picker-text">{{ endDate || '请选择结束日期' }}</text>
-                <text class="date-picker-icon">▼</text>
+                <text class="date-picker-icon">▾</text>
               </view>
             </picker>
           </view>
@@ -69,7 +69,7 @@
           <text class="metric-value">{{ sourceData.visitorTotal || 0 }}</text>
         </view>
         <view class="metric-card warn">
-          <text class="metric-label">欠费数</text>
+          <text class="metric-label">欠费户数</text>
           <text class="metric-value">{{ sourceData.feeUnpaidCount || 0 }}</text>
         </view>
         <view class="metric-card">
@@ -180,6 +180,8 @@ import { getAiErrorMessage } from '@/utils/request'
 import { getAiBaseUrl } from '@/config/env'
 import adminSidebar from '@/admin/components/admin-sidebar/admin-sidebar'
 
+const REPORT_CACHE_KEY = 'ai_operations_report_state_v1'
+
 export default {
   components: { adminSidebar },
   data() {
@@ -194,14 +196,15 @@ export default {
       report: null,
       errorMessage: '',
       presetRanges: [
-        { label: '低量周', startDate: '2026-05-18', endDate: '2026-05-24' },
-        { label: '常规周', startDate: '2026-05-25', endDate: '2026-05-31' },
-        { label: '高风险周', startDate: '2026-06-01', endDate: '2026-06-07' }
+        { label: '最近 7 天', startOffset: 6 },
+        { label: '最近 30 天', startOffset: 29 },
+        { label: '本月', currentMonth: true }
       ]
     }
   },
   onLoad() {
     this.initDefaultDates()
+    this.restoreLastState()
   },
   computed: {
     aiServiceBaseUrl() {
@@ -240,8 +243,15 @@ export default {
       }
     },
     applyPresetRange(item) {
-      this.startDate = item.startDate
-      this.endDate = item.endDate
+      const end = new Date()
+      const start = new Date()
+      if (item.currentMonth) {
+        start.setDate(1)
+      } else {
+        start.setDate(end.getDate() - item.startOffset)
+      }
+      this.startDate = this.formatDate(start)
+      this.endDate = this.formatDate(end)
       this.generateReport()
     },
     async generateReport() {
@@ -261,12 +271,40 @@ export default {
         const data = await generateOperationsReport(params)
         this.sourceData = data.sourceData || null
         this.report = data.report || null
+        this.saveLastState()
       } catch (error) {
         console.error('生成 AI 运营周报失败:', error)
         this.errorMessage = getAiErrorMessage(error)
         uni.showToast({ title: this.errorMessage, icon: 'none' })
       } finally {
         this.loading = false
+      }
+    },
+    restoreLastState() {
+      try {
+        const cached = uni.getStorageSync(REPORT_CACHE_KEY)
+        if (!cached || typeof cached !== 'object') return
+        this.communityId = cached.communityId || ''
+        this.startDate = cached.startDate || this.startDate
+        this.endDate = cached.endDate || this.endDate
+        this.sourceData = cached.sourceData || null
+        this.report = cached.report || null
+      } catch (error) {
+        console.warn('恢复 AI 运营周报缓存失败:', error)
+      }
+    },
+    saveLastState() {
+      try {
+        uni.setStorageSync(REPORT_CACHE_KEY, {
+          communityId: this.communityId,
+          startDate: this.startDate,
+          endDate: this.endDate,
+          sourceData: this.sourceData,
+          report: this.report,
+          savedAt: Date.now()
+        })
+      } catch (error) {
+        console.warn('保存 AI 运营周报缓存失败:', error)
       }
     },
     getConfidenceLabel(confidence) {
@@ -290,10 +328,10 @@ export default {
         this.report.reportTitle,
         this.report.executiveSummary,
         '',
-        '风险提醒：',
+        '风险提醒:',
         ...(this.report.riskAlerts || []).map(item => `${item.riskLevel || '-'} ${item.description || ''} ${item.suggestedAction || ''}`),
         '',
-        '建议动作：',
+        '建议动作:',
         ...(this.report.recommendedActions || [])
       ].filter(item => item !== undefined && item !== null).join('\n')
 

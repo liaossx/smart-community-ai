@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="owner-portal">
     <owner-sidebar current-page="/owner/pages/customerService/ai-chat" />
 
@@ -100,7 +100,14 @@ export default {
         '小区电动车在哪里充电？',
         '厨房漏水怎么报修？',
         '物业费怎么缴纳？'
-      ]
+      ],
+
+      // ===== 打字机效果 =====
+      typingMessage: null,    // 当前正在打字的消息对象
+      typingTimer: null,      // setInterval 引用
+      typingSpeed: 35,        // 每字间隔(毫秒)，数值越小越快
+      typingFullText: "",     // 完整回答文本
+      typingIndex: 0          // 当前打到第几个字
     }
   },
   onShow() {
@@ -158,9 +165,9 @@ export default {
       const text = this.question.trim()
       if (!text || this.asking) return
 
-      this.messages.push({ role: 'user', content: text })
+      this.messages.push({ role: "user", content: text })
       this.saveConversation()
-      this.question = ''
+      this.question = ""
       this.asking = true
       this.bumpScroll()
 
@@ -171,24 +178,54 @@ export default {
           topK: 3
         })
 
-        this.messages.push({
-          role: 'assistant',
-          content: data.answer || '暂时没有找到明确答案，请联系物业客服确认。',
+        // ===== 打字机效果：先创建空消息，然后逐字显示 =====
+        const fullText = data.answer || "暂时没有找到明确答案，请联系物业客服确认。"
+        const typingMsg = {
+          role: "assistant",
+          content: "",
           cannotAnswer: Boolean(data.cannotAnswer),
           sources: Array.isArray(data.sources) ? data.sources.slice(0, 3) : [],
           actions: Array.isArray(data.followUpActions) ? data.followUpActions : []
-        })
+        }
+        this.messages.push(typingMsg)
+        this.bumpScroll()
+
+        this.typingMessage = typingMsg
+        this.typingFullText = fullText
+        this.typingIndex = 0
+
+        this.typingTimer = setInterval(() => {
+          if (this.typingIndex < this.typingFullText.length) {
+            this.typingMessage.content += this.typingFullText[this.typingIndex]
+            this.typingIndex++
+            if (this.typingIndex % 3 === 0) {
+              this.bumpScroll()
+            }
+          } else {
+            clearInterval(this.typingTimer)
+            this.typingTimer = null
+            this.typingMessage = null
+            this.typingFullText = ""
+            this.typingIndex = 0
+            this.asking = false
+            this.bumpScroll()
+            this.saveConversation()
+          }
+        }, this.typingSpeed)
+
       } catch (error) {
-        console.error('业主端 AI 客服问答失败:', error)
+        console.error("业主端 AI 客服问答失败:", error)
         this.messages.push({
-          role: 'assistant',
+          role: "assistant",
           content: getAiErrorMessage(error),
           cannotAnswer: true
         })
       } finally {
-        this.asking = false
-        this.saveConversation()
-        this.bumpScroll()
+        if (!this.typingTimer) {
+          this.asking = false
+          this.saveConversation()
+          this.bumpScroll()
+        }
       }
     },
     bumpScroll() {
